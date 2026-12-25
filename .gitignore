@@ -42,3 +42,6 @@ captures/
 
 # macOS
 .DS_Store
+
+# Firebase client config: downloaded from the Firebase console, not kept in this public repo
+google-services.json
