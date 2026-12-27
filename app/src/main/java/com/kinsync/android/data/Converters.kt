@@ -23,4 +23,16 @@ class Converters {
 
     @TypeConverter
     fun toTransitionKind(value: String): TransitionKind = TransitionKind.valueOf(value)
+
+    /** Hours are stored as text, for example "5,6,7". */
+    @TypeConverter
+    fun fromHours(value: Set<Int>): String = value.sorted().joinToString(HOUR_SEPARATOR)
+
+    @TypeConverter
+    fun toHours(value: String): Set<Int> =
+        value.split(HOUR_SEPARATOR).filter { it.isNotEmpty() }.map { it.toInt() }.toSet()
+
+    private companion object {
+        const val HOUR_SEPARATOR = ","
+    }
 }

@@ -21,15 +21,22 @@ This repo's own docs cover what's specific to the Android client:
 - [`CONSTITUTION.md`](CONSTITUTION.md) — non-negotiable coding/quality/security standards for
   this repo
 
-## Current status: Phase-2 done (version `0.2.0-phase2`, tag `review-3`)
+## Current status: Phase-3 in progress
+
+- 🟡 Baseline engine: the usual first unlock, check-in window, number of unlocks and active hours,
+  learned every night on the phone and shown on the debug screen (P3).
+
+Steps: kinsync-docs
+[`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).
+
+## Phase-2 (version `0.2.0-phase2`, tag `review-3`)
 
 Phase-1 (tag `review-2`) proved the two biggest technical risks: a foreground service capturing
 unlock / screen events into Room, onboarding with plain-language permission screens, a debug
 list, and a `/health` check against `kinsync-api`.
 
 Per [phase-2](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-2.md), Phase-2
-collects every on-device signal and shows it to the elder. Everything stays on the phone; there
-is still no baseline, deviation detection, pairing or escalation.
+collects every on-device signal and shows it to the elder. Everything stays on the phone.
 
 - ✅ Versioned consent listing every collected signal; re-consent after an upgrade (M1).
 - ✅ App-usage intervals from `UsageStatsManager`, collected every 15 minutes (M2).

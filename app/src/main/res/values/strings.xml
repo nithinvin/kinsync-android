@@ -104,6 +104,16 @@
     <string name="debug_backend_ok">Backend reachable: %1$s</string>
     <string name="debug_backend_error">Backend unreachable: %1$s</string>
     <string name="debug_revoke_consent">Stop monitoring</string>
+    <string name="usual_day_title">Your usual day</string>
+    <string name="usual_day_not_calculated">Not worked out yet. Please come back in a minute.</string>
+    <string name="usual_day_learning">KinSync is still learning your usual day: %1$d of %2$d days so
+        far.</string>
+    <string name="usual_day_first_unlock">First unlock around %1$s, expected between %2$s and
+        %3$s</string>
+    <string name="usual_day_unlock_count">About %1$d unlocks a day</string>
+    <string name="usual_day_active_hours">Usually active: %1$s</string>
+    <string name="usual_day_hour_range">%1$02d:00–%2$02d:00</string>
+    <string name="usual_day_basis">Worked out from your last %1$d usable days on %2$s</string>
     <string name="debug_app_usage_title">App usage today</string>
     <string name="debug_app_usage_empty">No app usage recorded yet today. Use an app, then come
         back here.</string>

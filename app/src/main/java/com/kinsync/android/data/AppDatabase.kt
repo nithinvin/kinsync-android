@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.ActivityTransitionRecordDao
+import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.baseline.BaselineDao
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.movement.MovementEvent
@@ -20,8 +22,9 @@ import com.kinsync.android.usage.AppUsageIntervalDao
         AppUsageInterval::class,
         MovementEvent::class,
         ActivityTransitionRecord::class,
+        Baseline::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -33,6 +36,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun movementEventDao(): MovementEventDao
 
     abstract fun activityTransitionRecordDao(): ActivityTransitionRecordDao
+
+    abstract fun baselineDao(): BaselineDao
 
     companion object {
         private const val DATABASE_NAME = "kinsync.db"

@@ -24,6 +24,7 @@ import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.CurrentActivityStatus
 import com.kinsync.android.activityrecognition.TransitionKind
+import com.kinsync.android.baseline.Baseline
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.network.HealthCheckResult
@@ -45,12 +46,14 @@ fun DebugEventListScreen(
     val appUsage by viewModel.appUsageToday.collectAsState()
     val lastMoved by viewModel.lastMoved.collectAsState()
     val recentActivity by viewModel.recentActivityTransitions.collectAsState()
+    val baseline by viewModel.baseline.collectAsState()
     val health by viewModel.healthStatus.collectAsState()
 
     val isActivityRecognitionGranted = rememberActivityRecognitionGranted()
 
     DebugEventListContent(
         health = health,
+        baseline = baseline,
         isUsageAccessGranted = viewModel.isUsageAccessGranted,
         appUsage = appUsage,
         lastMoved = lastMoved,
@@ -66,6 +69,7 @@ fun DebugEventListScreen(
 @Composable
 fun DebugEventListContent(
     health: HealthCheckResult?,
+    baseline: Baseline?,
     isUsageAccessGranted: Boolean,
     appUsage: List<AppUsageRow>,
     lastMoved: LastMovedStatus,
@@ -84,6 +88,8 @@ fun DebugEventListContent(
         Spacer(Modifier.height(8.dp))
         // One scrolling list for every section, so the button below always stays visible.
         LazyColumn(modifier = Modifier.weight(1f)) {
+            item(key = "usual_day_title") { SectionTitle(stringResource(R.string.usual_day_title)) }
+            item(key = "usual_day") { UsualDaySection(baseline) }
             item(key = "last_moved_title") { SectionTitle(stringResource(R.string.debug_last_moved_title)) }
             item(key = "last_moved") { SectionMessage(lastMovedText(lastMoved)) }
             item(key = "activity_title") { SectionTitle(stringResource(R.string.debug_activity_title)) }

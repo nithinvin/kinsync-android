@@ -38,6 +38,8 @@ com.kinsync.android
 │                              time per activity; home-screen app lookup (FR-2.5 precursor)
 ├── timeline/                  "My day" logic in plain Kotlin: phone sessions, activity periods,
 │                              movement bursts, one day's ordered timeline (FR-2.5)
+├── baseline/                  "Your usual day" in plain Kotlin: usable days, median, check-in window;
+│                              nightly WorkManager job, Room entity + DAO (FR-3)
 ├── data/                      Room database, migrations + type converters (schemas in app/schemas/)
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
 ├── network/                   HealthApiClient — the Phase-1 stretch-goal `/health` check only
@@ -119,6 +121,20 @@ com.kinsync.android
   (`AppUsageIntervalBuilder`, plain Kotlin, JVM-tested). An app still in the foreground holds
   the cursor at its start so the next run finishes that interval; rows are unique on
   (package, start), so re-reading never duplicates. Reads never go back more than 24 hours.
+- **The baseline is learned on the phone every night** (Phase-3 P3, rules in
+  [ADR-0007](https://github.com/nithinvin/kinsync-docs/blob/main/design/decisions/0007-phone-computed-check-in-deadline.md)).
+  `BaselineWorker` runs around 03:30, and once whenever monitoring starts. `UsableDays` picks the
+  days, `UsualDayCalculator` works out the usual day, and `BaselineUpdater` stores the result as
+  the single row of `baseline`. While there are fewer than 7 usable days, only their number is
+  stored and `usualDay` is null.
+  - Minutes count from 03:00 (`ElderDay`), so nights and changes to summer time need no special
+    cases.
+  - *Recording gaps:* Android keeps app usage while KinSync is closed. If an app was opened more
+    than 5 minutes before the first event of any kind that KinSync recorded that day, KinSync was
+    not running, the real first unlock is unknown, and the day is left out. On the demo phone this
+    finds 2026-11-13 and no normal day. A gap later in the day is not detected; it does not change
+    the first unlock.
+  - An hour counts as active if the phone was unlocked in it on at least half of the days.
 - **Every schema change has a real Room migration** (`data/Migrations.kt`), never a
   destructive fallback, so a phone updated in place keeps its history. Exported schemas in
   `app/schemas/` are packaged into the instrumented tests, and `MigrationTest` checks each step.

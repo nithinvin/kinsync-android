@@ -104,10 +104,32 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To4_phaseOnePhoneReachesTheLatestSchema() {
+    fun migrate4To5_addsBaselineTableAndKeepsUnlocks() {
+        helper.createDatabase(TEST_DB, 4).apply {
+            insert(
+                "unlock_events",
+                SQLiteDatabase.CONFLICT_FAIL,
+                ContentValues().apply {
+                    put("eventType", UnlockEventType.USER_PRESENT.name)
+                    put("timestampEpochMillis", 1_760_000_000_000L)
+                },
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(TEST_DB, 5, true, Migrations.MIGRATION_4_5)
+        migrated.query("SELECT COUNT(*) FROM unlock_events").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun migrate1To5_phaseOnePhoneReachesTheLatestSchema() {
         helper.createDatabase(TEST_DB, 1).close()
 
-        helper.runMigrationsAndValidate(TEST_DB, 4, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(TEST_DB, 5, true, *Migrations.ALL).close()
     }
 
     private companion object {

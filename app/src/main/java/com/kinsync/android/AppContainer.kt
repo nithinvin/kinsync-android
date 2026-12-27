@@ -1,6 +1,7 @@
 package com.kinsync.android
 
 import android.content.Context
+import com.kinsync.android.baseline.BaselineUpdater
 import com.kinsync.android.consent.ConsentManager
 import com.kinsync.android.consent.SharedPreferencesConsentManager
 import com.kinsync.android.data.AppDatabase
@@ -18,6 +19,7 @@ interface AppContainer {
     val consentManager: ConsentManager
     val healthApiClient: HealthApiClient
     val appUsageCollector: AppUsageCollector
+    val baselineUpdater: BaselineUpdater
 }
 
 class DefaultAppContainer(private val appContext: Context) : AppContainer {
@@ -38,6 +40,14 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             eventSource = UsageStatsManagerEventSource(appContext),
             dao = database.appUsageIntervalDao(),
             cursorStore = SharedPreferencesAppUsageCursorStore(appContext),
+        )
+    }
+
+    override val baselineUpdater: BaselineUpdater by lazy {
+        BaselineUpdater(
+            unlockEventDao = database.unlockEventDao(),
+            appUsageIntervalDao = database.appUsageIntervalDao(),
+            baselineDao = database.baselineDao(),
         )
     }
 }

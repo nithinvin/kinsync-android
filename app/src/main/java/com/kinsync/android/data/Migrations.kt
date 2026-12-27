@@ -54,5 +54,24 @@ object Migrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    /** Phase-3 P3: adds the learned usual day (one row, calculated from the tables above). */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `baseline` (" +
+                    "`computedAtEpochMillis` INTEGER NOT NULL, " +
+                    "`usableDayCount` INTEGER NOT NULL, " +
+                    "`id` INTEGER NOT NULL, " +
+                    "`firstUnlockMinute` INTEGER, " +
+                    "`firstUnlockSpreadMinutes` INTEGER, " +
+                    "`windowStartMinute` INTEGER, " +
+                    "`windowEndMinute` INTEGER, " +
+                    "`unlockCount` INTEGER, " +
+                    "`activeHours` TEXT, " +
+                    "PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

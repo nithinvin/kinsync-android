@@ -11,6 +11,8 @@ import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.CurrentActivityStatus
 import com.kinsync.android.activityrecognition.TransitionKind
+import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.baseline.UsualDay
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.ui.common.AppUsageRow
 import org.junit.Assert.assertEquals
@@ -27,6 +29,7 @@ class DebugEventListContentTest {
     private fun text(id: Int) = composeRule.activity.getString(id)
 
     private fun show(
+        baseline: Baseline? = null,
         isUsageAccessGranted: Boolean = true,
         appUsage: List<AppUsageRow> = emptyList(),
         lastMoved: LastMovedStatus = LastMovedStatus.NotYet,
@@ -37,6 +40,7 @@ class DebugEventListContentTest {
         composeRule.setContent {
             DebugEventListContent(
                 health = null,
+                baseline = baseline,
                 isUsageAccessGranted = isUsageAccessGranted,
                 appUsage = appUsage,
                 lastMoved = lastMoved,
@@ -47,6 +51,33 @@ class DebugEventListContentTest {
                 onRevokeConsent = {},
             )
         }
+    }
+
+    @Test
+    fun baselineReady_showsTheUsualDay() {
+        val usualDay = UsualDay(
+            firstUnlockMinute = 240,
+            firstUnlockSpreadMinutes = 20,
+            windowStartMinute = 180,
+            windowEndMinute = 300,
+            unlockCount = 42,
+            activeHours = setOf(7, 8),
+        )
+        show(baseline = Baseline(computedAtEpochMillis = 0L, usableDayCount = 14, usualDay = usualDay))
+
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.usual_day_first_unlock, "07:00", "06:00", "08:00"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.usual_day_active_hours, "07:00–09:00"))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun baselineNotReady_showsHowManyDaysAreThere() {
+        show(baseline = Baseline(computedAtEpochMillis = 0L, usableDayCount = 3, usualDay = null))
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.usual_day_learning, 3, 7))
+            .assertIsDisplayed()
     }
 
     @Test

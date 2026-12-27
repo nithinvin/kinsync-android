@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.kinsync.android.AppContainer
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.ActivityTransitionRecordDao
+import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.baseline.BaselineDao
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.network.HealthApiClient
@@ -37,6 +39,7 @@ class DebugViewModel(
     appUsageDao: AppUsageIntervalDao,
     movementDao: MovementEventDao,
     activityTransitionDao: ActivityTransitionRecordDao,
+    baselineDao: BaselineDao,
     private val healthApiClient: HealthApiClient,
     appLabelResolver: AppLabelResolver,
     /** Whether usage access is granted; read once when the screen opens. */
@@ -76,6 +79,10 @@ class DebugViewModel(
         .observeRecent(RECENT_ACTIVITY_TRANSITIONS)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
+    /** The usual day learned so far; null until it was calculated for the first time. */
+    val baseline: StateFlow<Baseline?> = baselineDao.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     private val _healthStatus = MutableStateFlow<HealthCheckResult?>(null)
     val healthStatus: StateFlow<HealthCheckResult?> = _healthStatus.asStateFlow()
 
@@ -104,6 +111,7 @@ class DebugViewModel(
                 appUsageDao = container.database.appUsageIntervalDao(),
                 movementDao = container.database.movementEventDao(),
                 activityTransitionDao = container.database.activityTransitionRecordDao(),
+                baselineDao = container.database.baselineDao(),
                 healthApiClient = container.healthApiClient,
                 appLabelResolver = PackageManagerAppLabelResolver(appContext),
                 isUsageAccessGranted = UsageAccessPermission.isGranted(appContext),
