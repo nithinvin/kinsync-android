@@ -7,17 +7,21 @@ import com.kinsync.android.consent.SharedPreferencesConsentManager
 import com.kinsync.android.data.AppDatabase
 import com.kinsync.android.network.BackendConfig
 import com.kinsync.android.network.HealthApiClient
+import com.kinsync.android.network.KinSyncApiClient
+import com.kinsync.android.pairing.EncryptedSessionStore
+import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.usage.AppUsageCollector
 import com.kinsync.android.usage.SharedPreferencesAppUsageCursorStore
 import com.kinsync.android.usage.UsageStatsManagerEventSource
 
 /**
- * Minimal manual dependency container for Phase-1 (no DI framework yet, per CONSTITUTION.md §VII).
+ * Minimal manual dependency container (no DI framework yet, per CONSTITUTION.md §VII).
  */
 interface AppContainer {
     val database: AppDatabase
     val consentManager: ConsentManager
     val healthApiClient: HealthApiClient
+    val pairingRepository: PairingRepository
     val appUsageCollector: AppUsageCollector
     val baselineUpdater: BaselineUpdater
 }
@@ -33,6 +37,13 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
 
     override val healthApiClient: HealthApiClient by lazy {
         HealthApiClient(BackendConfig.requireHttps(BuildConfig.KINSYNC_BASE_URL))
+    }
+
+    override val pairingRepository: PairingRepository by lazy {
+        PairingRepository(
+            apiClient = KinSyncApiClient(BackendConfig.requireHttps(BuildConfig.KINSYNC_BASE_URL)),
+            sessionStore = EncryptedSessionStore(appContext),
+        )
     }
 
     override val appUsageCollector: AppUsageCollector by lazy {

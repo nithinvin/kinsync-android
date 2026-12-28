@@ -44,6 +44,7 @@ class SummaryContentTest {
     private var allowClicks = 0
     private var detailsClicks = 0
     private var timelineClicks = 0
+    private var familyClicks = 0
 
     private fun show(
         state: SummaryUiState? = typicalDay,
@@ -60,6 +61,7 @@ class SummaryContentTest {
                 isActivityRecognitionGranted = isActivityRecognitionGranted,
                 onAllowActivityRecognition = { allowClicks++ },
                 onOpenTimeline = { timelineClicks++ },
+                onOpenFamily = { familyClicks++ },
                 onOpenDetails = { detailsClicks++ },
                 zoneId = ZoneOffset.UTC,
             )
@@ -131,5 +133,14 @@ class SummaryContentTest {
         composeRule.onNodeWithText(text(R.string.summary_open_timeline)).performClick()
 
         assertEquals(1, timelineClicks)
+    }
+
+    @Test
+    fun familyButton_opensFamily() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.summary_open_family)).performClick()
+
+        assertEquals(1, familyClicks)
     }
 }

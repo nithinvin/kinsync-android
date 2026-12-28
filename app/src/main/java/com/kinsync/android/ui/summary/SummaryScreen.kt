@@ -37,6 +37,7 @@ fun SummaryScreen(
     viewModel: SummaryViewModel,
     onAllowActivityRecognition: () -> Unit,
     onOpenTimeline: () -> Unit,
+    onOpenFamily: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
@@ -50,6 +51,7 @@ fun SummaryScreen(
         isActivityRecognitionGranted = rememberActivityRecognitionGranted(),
         onAllowActivityRecognition = onAllowActivityRecognition,
         onOpenTimeline = onOpenTimeline,
+        onOpenFamily = onOpenFamily,
         onOpenDetails = onOpenDetails,
     )
 }
@@ -64,6 +66,7 @@ fun SummaryContent(
     isActivityRecognitionGranted: Boolean,
     onAllowActivityRecognition: () -> Unit,
     onOpenTimeline: () -> Unit,
+    onOpenFamily: () -> Unit,
     onOpenDetails: () -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
@@ -101,6 +104,9 @@ fun SummaryContent(
         Spacer(Modifier.height(8.dp))
         Button(onClick = onOpenTimeline, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.summary_open_timeline))
+        }
+        OutlinedButton(onClick = onOpenFamily, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.summary_open_family))
         }
         OutlinedButton(onClick = onOpenDetails, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.summary_open_details))

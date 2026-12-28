@@ -41,9 +41,12 @@ com.kinsync.android
 ├── baseline/                  "Your usual day" in plain Kotlin: usable days, median, check-in window;
 │                              nightly WorkManager job, Room entity + DAO (FR-3)
 ├── data/                      Room database, migrations + type converters (schemas in app/schemas/)
+├── pairing/                   Registration and pairing (FR-1): repository, encrypted session store,
+│                              models and name rules
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
-├── network/                   HealthApiClient — the Phase-1 stretch-goal `/health` check only
-└── ui/                        Compose screens (onboarding, "Your day so far" summary, "My day"
+├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing)
+└── ui/                        Compose screens (role selection, onboarding, family and caregiver
+                               pairing, "Your day so far" summary, "My day"
                                timeline, debug list),
                                shared helpers in ui/common, theme, nav
 ```
@@ -135,11 +138,25 @@ com.kinsync.android
     finds 2026-11-13 and no normal day. A gap later in the day is not detected; it does not change
     the first unlock.
   - An hour counts as active if the phone was unlocked in it on at least half of the days.
+- **Two roles in one app** (Phase-3 P4). A new phone first asks who will use it. The role is not
+  stored on its own (`KinSyncDestinations.startDestinationFor`): finished onboarding means an
+  elder's phone, and a registration names its role. An install from Phase-1 or 2 is therefore an
+  elder's phone and is never asked. A caregiver's phone never gives monitoring consent, so
+  `ConsentState.canCollect` stays false and nothing is collected on it.
+- **Nothing is sent before the elder connects family.** The elder's phone registers at the backend
+  only when a name is entered under "My family". `PairingRepository` is the only user of
+  `KinSyncApiClient`, which sends the role, the name and pairing codes.
+  - While "My family" is visible it loads the list every 5 seconds, so the code disappears as soon
+    as a caregiver has used it. It stops when the screen is hidden.
+  - If the backend answers `401`, the registration is removed and the person enters a name again.
+- **The device token is encrypted with an Android Keystore key** (`KeystoreCipher`, AES-256-GCM) and
+  kept in app-private preferences. `EncryptedSharedPreferences` was not used because Google has
+  deprecated it. Every save makes a new key, so a damaged key never blocks registering again; an
+  unreadable session counts as "not registered". `DeviceSession.toString` leaves out token and name.
 - **Every schema change has a real Room migration** (`data/Migrations.kt`), never a
   destructive fallback, so a phone updated in place keeps its history. Exported schemas in
   `app/schemas/` are packaged into the instrumented tests, and `MigrationTest` checks each step.
-- **`HealthApiClient`** is the only network code in Phase-1, and it only ever calls
-  `GET /health` — no elder activity data is sent. The backend base URL is validated as `https://`
+- **`HealthApiClient`** only ever calls `GET /health` — no elder activity data is sent. The backend base URL is validated as `https://`
   at startup (`BackendConfig.requireHttps`, in `DefaultAppContainer`) rather than inside the
   reusable client, so the client itself stays trivially unit-testable against a plain-HTTP
   `MockWebServer`.
@@ -150,7 +167,8 @@ com.kinsync.android
   Each permission screen re-checks its permission on `ON_RESUME` so the "Continue" button unlocks
   automatically after the user returns from Settings.
 - **Consent is versioned** (`CURRENT_CONSENT_VERSION` in `consent/ConsentManager.kt`). The
-  consent screen lists every collected signal; whenever that list changes, the version is bumped.
+  consent screen lists every collected signal and, from version 3, everything that is sent to the
+  backend; whenever either list changes, the version is bumped.
   An install that agreed to an older text (Phase-1 installs count as version 1) is shown the
   consent screen again with a "KinSync has changed" title. Agreeing returns straight to the main
   screen; declining stops `MonitoringService` and clears consent. Collectors added from Phase-2

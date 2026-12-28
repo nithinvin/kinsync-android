@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Stretch-goal /health check only; no other data is ever transmitted (see docs/design.md). -->
+    <!-- Registration and pairing with the KinSync backend; activity data is never sent (NFR-1). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Special permission: granted only via Settings deep-link, requested with rationale (FR-2.2). -->

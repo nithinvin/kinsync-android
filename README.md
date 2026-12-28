@@ -25,6 +25,8 @@ This repo's own docs cover what's specific to the Android client:
 
 - 🟡 Baseline engine: the usual first unlock, check-in window, number of unlocks and active hours,
   learned every night on the phone and shown on the debug screen (P3).
+- ✅ Two roles and pairing: the elder shows a 6-digit code, up to three caregivers enter it; new
+  consent text that names what is sent (P4).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).

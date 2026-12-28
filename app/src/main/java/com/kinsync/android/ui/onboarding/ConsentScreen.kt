@@ -33,9 +33,16 @@ private val CONSENT_SIGNALS = listOf(
     R.string.consent_signal_activity,
 )
 
+/** What is sent to the backend (FR-7.2); keep in step with CURRENT_CONSENT_VERSION. */
+private val CONSENT_SENT_ITEMS = listOf(
+    R.string.consent_sent_name,
+    R.string.consent_sent_last_active,
+    R.string.consent_sent_next_expected,
+)
+
 /**
  * Plain-language consent (FR-7.1). Shown as the first onboarding step and again after an
- * upgrade that adds new signals ([isReconsent]). Declining stops all collection (FR-7.3).
+ * upgrade that changes what is collected or sent ([isReconsent]). Declining stops all collection (FR-7.3).
  */
 @Composable
 fun ConsentScreen(
@@ -61,15 +68,15 @@ fun ConsentScreen(
         }
         Text(stringResource(R.string.consent_intro), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(8.dp))
-        CONSENT_SIGNALS.forEach { signal ->
-            Row(modifier = Modifier.padding(vertical = 4.dp)) {
-                Text("•", style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(signal), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
+        BulletList(CONSENT_SIGNALS)
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.consent_privacy), style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.consent_sent_intro), style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        BulletList(CONSENT_SENT_ITEMS)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.consent_sent_why), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(32.dp))
         Button(onClick = onAgree, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.consent_agree))
@@ -91,6 +98,17 @@ fun ConsentScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+    }
+}
+
+@Composable
+private fun BulletList(items: List<Int>) {
+    items.forEach { item ->
+        Row(modifier = Modifier.padding(vertical = 4.dp)) {
+            Text("•", style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(item), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

@@ -22,7 +22,7 @@ class ConsentScreenTest {
     private fun text(id: Int) = composeRule.activity.getString(id)
 
     @Test
-    fun firstConsent_showsTitleAndEverySignal() {
+    fun firstConsent_showsTitleEverySignalAndEverythingSent() {
         composeRule.setContent { ConsentScreen(isReconsent = false, onAgree = {}, onDecline = {}) }
 
         composeRule.onNodeWithText(text(R.string.consent_title)).assertIsDisplayed()
@@ -31,6 +31,11 @@ class ConsentScreenTest {
             R.string.consent_signal_app_usage,
             R.string.consent_signal_last_moved,
             R.string.consent_signal_activity,
+            R.string.consent_sent_intro,
+            R.string.consent_sent_name,
+            R.string.consent_sent_last_active,
+            R.string.consent_sent_next_expected,
+            R.string.consent_sent_why,
         ).forEach { signal ->
             composeRule.onNodeWithText(text(signal)).performScrollTo().assertIsDisplayed()
         }

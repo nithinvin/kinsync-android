@@ -1,26 +1,38 @@
 package com.kinsync.android.ui
 
 import com.kinsync.android.consent.ConsentState
+import com.kinsync.android.pairing.ProfileRole
 
 /**
- * Route constants for the onboarding flow, the summary (main) screen, the "My day" timeline and
- * the debug screen.
+ * Route constants. An elder goes through the onboarding flow to the summary (main) screen and from
+ * there to the "My day" timeline, the family screen and the debug screen. A caregiver enters a name
+ * and then only sees the caregiver screen.
  */
 object KinSyncDestinations {
+    const val ROLE = "role"
     const val CONSENT = "consent"
     const val USAGE_ACCESS = "usage_access"
     const val ACTIVITY_RECOGNITION = "activity_recognition"
     const val BATTERY_OPTIMIZATION = "battery_optimization"
     const val SUMMARY = "summary"
     const val TIMELINE = "timeline"
+    const val FAMILY = "family"
     const val DEBUG = "debug"
+    const val CAREGIVER_REGISTRATION = "caregiver_registration"
+    const val CAREGIVER = "caregiver"
 
     /**
-     * First screen for the given consent state: the main screen only when onboarding is done and
-     * the elder agreed to the current consent text; otherwise the consent screen.
+     * First screen for the given consent state and registration. The role is not stored on its own:
+     * finished onboarding means an elder's phone, and a registration names its role. An elder who
+     * must agree to a new consent text sees the consent screen; a phone without either is new.
      */
-    fun startDestinationFor(state: ConsentState): String =
-        if (state.canCollect) SUMMARY else CONSENT
+    fun startDestinationFor(state: ConsentState, registeredRole: ProfileRole?): String = when {
+        state.canCollect -> SUMMARY
+        state.onboardingComplete -> CONSENT
+        registeredRole == ProfileRole.CAREGIVER -> CAREGIVER
+        registeredRole == ProfileRole.ELDER -> CONSENT
+        else -> ROLE
+    }
 
     /**
      * Screen to open after the elder agrees on the consent screen. Someone re-consenting after an

@@ -1,0 +1,138 @@
+package com.kinsync.android.ui.pairing
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kinsync.android.R
+import com.kinsync.android.network.ApiFailure
+import com.kinsync.android.pairing.LinkedPerson
+import com.kinsync.android.pairing.PairingCode
+import com.kinsync.android.pairing.PairingLimits
+import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.ui.onboarding.RoleSelectionScreen
+import java.time.Instant
+import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PairingScreensTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun text(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
+
+    private fun assertShown(text: String) {
+        composeRule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun showFamily(state: FamilyUiState) {
+        composeRule.setContent { FamilyContent(state = state, onRequestCode = {}, zoneId = ZoneOffset.UTC) }
+    }
+
+    private fun showCaregiver(state: CaregiverUiState) {
+        composeRule.setContent { CaregiverContent(state = state, onCodeChange = {}, onRedeem = {}, onRetry = {}) }
+    }
+
+    @Test
+    fun roleSelection_reportsTheChosenRole() {
+        val chosen = mutableListOf<ProfileRole>()
+        composeRule.setContent { RoleSelectionScreen(onRoleChosen = { chosen += it }) }
+
+        composeRule.onNodeWithText(text(R.string.role_elder_title)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.role_caregiver_title)).performScrollTo().performClick()
+
+        assertEquals(listOf(ProfileRole.ELDER, ProfileRole.CAREGIVER), chosen)
+    }
+
+    @Test
+    fun registration_continuesOnlyWithAName() {
+        composeRule.setContent {
+            RegistrationContent(ProfileRole.CAREGIVER, RegistrationUiState(name = " "), {}, {})
+        }
+
+        assertShown(text(R.string.registration_caregiver_body))
+        composeRule.onNodeWithText(text(R.string.registration_continue)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun registration_showsWhyItFailed() {
+        composeRule.setContent {
+            RegistrationContent(
+                ProfileRole.ELDER,
+                RegistrationUiState(name = "Amma", failure = ApiFailure.Unreachable),
+                {},
+                {},
+            )
+        }
+
+        assertShown(text(R.string.pairing_error_unreachable))
+        composeRule.onNodeWithText(text(R.string.registration_continue)).assertIsEnabled()
+    }
+
+    @Test
+    fun family_codeIsReadDigitByDigit() {
+        showFamily(
+            FamilyUiState(
+                caregivers = emptyList(),
+                code = PairingCode("042917", Instant.parse("2027-01-20T03:25:00Z")),
+            ),
+        )
+
+        assertShown("042 917")
+        composeRule.onNodeWithContentDescription("0 4 2 9 1 7").assertIsDisplayed()
+    }
+
+    @Test
+    fun family_fullListOffersNoCode() {
+        val people = listOf("Priya", "Arun", "Meena").map { LinkedPerson(it, it) }
+        showFamily(FamilyUiState(caregivers = people))
+
+        assertShown("Meena")
+        assertShown(text(R.string.family_full, PairingLimits.MAX_CAREGIVERS))
+        composeRule.onNodeWithText(text(R.string.family_show_code)).assertDoesNotExist()
+    }
+
+    @Test
+    fun family_offlineBeforeFirstLoadExplainsWhy() {
+        showFamily(FamilyUiState(listFailure = ApiFailure.Unreachable))
+
+        assertShown(text(R.string.pairing_error_unreachable))
+        composeRule.onNodeWithText(text(R.string.family_show_code)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun caregiver_wrongCodeIsExplained() {
+        showCaregiver(CaregiverUiState(elders = emptyList(), code = "111111", redeemFailure = ApiFailure.NotFound))
+
+        assertShown(text(R.string.caregiver_code_wrong))
+        composeRule.onNodeWithText(text(R.string.caregiver_connect)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun caregiver_tooManyTriesSaysHowLongToWait() {
+        showCaregiver(
+            CaregiverUiState(elders = emptyList(), redeemFailure = ApiFailure.TooManyRequests(540)),
+        )
+
+        assertShown(composeRule.activity.resources.getQuantityString(R.plurals.pairing_error_too_many, 9, 9))
+    }
+
+    @Test
+    fun caregiver_connectedElderIsShown() {
+        showCaregiver(CaregiverUiState(elders = listOf(LinkedPerson("x", "Amma")), justConnected = "Amma"))
+
+        assertShown("Amma")
+        assertShown(text(R.string.caregiver_just_connected, "Amma"))
+    }
+}

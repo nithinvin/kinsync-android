@@ -2,7 +2,7 @@
 
 Native Android (Kotlin) client for **KinSync** (passive daily-pattern monitor for elderly people
 living alone; VIT Chennai BACSE291 Innovative Design Project, AY 2026–27). One app, two roles:
-Elder (passive collection) and Caregiver (alerts) — Caregiver mode arrives in later phases.
+Elder (passive collection) and Caregiver (pairing since Phase-3 P4; alerts arrive in P7).
 
 ## Sibling repos (cloned side by side)
 
@@ -76,8 +76,9 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 - `consent/` — consent + onboarding state
 - `data/` — Room `AppDatabase`, converters
 - `permissions/` — usage-access and battery-optimization helpers
-- `network/` — `BackendConfig` (HTTPS-only validation), `HealthApiClient` (OkHttp)
-- `ui/` — Compose: onboarding flow, debug event list, theme (large-text M3), navigation
+- `network/` — `BackendConfig` (HTTPS-only validation), `HealthApiClient`, `KinSyncApiClient` (OkHttp)
+- `pairing/` — registration, pairing, device token encrypted with an Android Keystore key
+- `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, debug event list, theme (large-text M3), navigation
 
 `minSdk` 26, `targetSdk`/`compileSdk` 35. Details: [docs/design.md](docs/design.md).
 

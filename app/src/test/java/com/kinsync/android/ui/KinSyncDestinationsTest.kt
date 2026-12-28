@@ -3,6 +3,7 @@ package com.kinsync.android.ui
 import com.kinsync.android.consent.CURRENT_CONSENT_VERSION
 import com.kinsync.android.consent.ConsentState
 import com.kinsync.android.consent.LEGACY_CONSENT_VERSION
+import com.kinsync.android.pairing.ProfileRole
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,29 +24,60 @@ class KinSyncDestinationsTest {
     )
 
     @Test
-    fun startDestination_freshInstall_isConsent() {
-        assertEquals(KinSyncDestinations.CONSENT, KinSyncDestinations.startDestinationFor(freshInstall))
+    fun startDestination_freshInstall_isRoleSelection() {
+        assertEquals(KinSyncDestinations.ROLE, KinSyncDestinations.startDestinationFor(freshInstall, null))
     }
 
     @Test
     fun startDestination_phaseOneInstall_isConsent() {
-        assertEquals(KinSyncDestinations.CONSENT, KinSyncDestinations.startDestinationFor(phaseOneInstall))
+        assertEquals(KinSyncDestinations.CONSENT, KinSyncDestinations.startDestinationFor(phaseOneInstall, null))
     }
 
     @Test
     fun startDestination_fullyOnboarded_isSummary() {
-        assertEquals(KinSyncDestinations.SUMMARY, KinSyncDestinations.startDestinationFor(fullyOnboarded))
+        assertEquals(KinSyncDestinations.SUMMARY, KinSyncDestinations.startDestinationFor(fullyOnboarded, null))
     }
 
     @Test
-    fun startDestination_consentedButOnboardingUnfinished_isConsent() {
+    fun startDestination_consentedButOnboardingUnfinished_isRoleSelection() {
         val state = ConsentState(
             hasConsented = true,
             onboardingComplete = false,
             consentedVersion = CURRENT_CONSENT_VERSION,
         )
 
-        assertEquals(KinSyncDestinations.CONSENT, KinSyncDestinations.startDestinationFor(state))
+        assertEquals(KinSyncDestinations.ROLE, KinSyncDestinations.startDestinationFor(state, null))
+    }
+
+    @Test
+    fun startDestination_phaseTwoInstall_isConsentAndNeverRoleSelection() {
+        val phaseTwoInstall = fullyOnboarded.copy(consentedVersion = 2)
+
+        assertEquals(KinSyncDestinations.CONSENT, KinSyncDestinations.startDestinationFor(phaseTwoInstall, null))
+    }
+
+    @Test
+    fun startDestination_registeredCaregiver_isCaregiverScreen() {
+        assertEquals(
+            KinSyncDestinations.CAREGIVER,
+            KinSyncDestinations.startDestinationFor(freshInstall, ProfileRole.CAREGIVER),
+        )
+    }
+
+    @Test
+    fun startDestination_registeredElderWhoStoppedMonitoring_isConsent() {
+        assertEquals(
+            KinSyncDestinations.CONSENT,
+            KinSyncDestinations.startDestinationFor(freshInstall, ProfileRole.ELDER),
+        )
+    }
+
+    @Test
+    fun startDestination_registeredAndOnboardedElder_isSummary() {
+        assertEquals(
+            KinSyncDestinations.SUMMARY,
+            KinSyncDestinations.startDestinationFor(fullyOnboarded, ProfileRole.ELDER),
+        )
     }
 
     @Test

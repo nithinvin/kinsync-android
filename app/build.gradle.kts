@@ -87,6 +87,8 @@ dependencies {
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    // Android has org.json built in; JVM unit tests only get stubs, so they need the real library.
+    testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.androidx.room.testing)

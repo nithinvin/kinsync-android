@@ -12,12 +12,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kinsync.android.AppContainer
 import com.kinsync.android.collector.MonitoringService
+import com.kinsync.android.pairing.ProfileRole
 import com.kinsync.android.ui.debug.DebugEventListScreen
 import com.kinsync.android.ui.debug.DebugViewModel
 import com.kinsync.android.ui.onboarding.ActivityRecognitionScreen
 import com.kinsync.android.ui.onboarding.BatteryOptimizationScreen
 import com.kinsync.android.ui.onboarding.ConsentScreen
+import com.kinsync.android.ui.onboarding.RoleSelectionScreen
 import com.kinsync.android.ui.onboarding.UsageAccessScreen
+import com.kinsync.android.ui.pairing.CaregiverScreen
+import com.kinsync.android.ui.pairing.CaregiverViewModel
+import com.kinsync.android.ui.pairing.FamilyScreen
+import com.kinsync.android.ui.pairing.FamilyViewModel
+import com.kinsync.android.ui.pairing.RegistrationScreen
+import com.kinsync.android.ui.pairing.RegistrationViewModel
 import com.kinsync.android.ui.summary.SummaryScreen
 import com.kinsync.android.ui.summary.SummaryViewModel
 import com.kinsync.android.ui.timeline.TimelineScreen
@@ -34,7 +42,10 @@ fun KinSyncApp(container: AppContainer) {
 
     // Read once, synchronously, so the first frame already opens the right screen.
     val startDestination = remember {
-        KinSyncDestinations.startDestinationFor(container.consentManager.currentState())
+        KinSyncDestinations.startDestinationFor(
+            state = container.consentManager.currentState(),
+            registeredRole = container.pairingRepository.session.value?.role,
+        )
     }
 
     // Installing an app update stops the monitoring service. Opening the app restarts it when
@@ -46,6 +57,18 @@ fun KinSyncApp(container: AppContainer) {
     }
 
     NavHost(navController = navController, startDestination = startDestination) {
+        composable(KinSyncDestinations.ROLE) {
+            RoleSelectionScreen(
+                onRoleChosen = { role ->
+                    navController.navigate(
+                        when (role) {
+                            ProfileRole.ELDER -> KinSyncDestinations.CONSENT
+                            ProfileRole.CAREGIVER -> KinSyncDestinations.CAREGIVER_REGISTRATION
+                        },
+                    ) { launchSingleTop = true }
+                },
+            )
+        }
         composable(KinSyncDestinations.CONSENT) {
             val consentState by container.consentManager.observeState()
                 .collectAsState(initial = container.consentManager.currentState())
@@ -99,7 +122,8 @@ fun KinSyncApp(container: AppContainer) {
                     coroutineScope.launch { container.consentManager.completeOnboarding() }
                     MonitoringService.start(context)
                     navController.navigate(KinSyncDestinations.SUMMARY) {
-                        popUpTo(KinSyncDestinations.CONSENT) { inclusive = true }
+                        // Onboarding is over: "back" must not return to it or to the role choice.
+                        popUpTo(0) { inclusive = true }
                     }
                 },
             )
@@ -114,6 +138,7 @@ fun KinSyncApp(container: AppContainer) {
                     navController.navigate(KinSyncDestinations.ACTIVITY_RECOGNITION)
                 },
                 onOpenTimeline = { navController.navigate(KinSyncDestinations.TIMELINE) },
+                onOpenFamily = { navController.navigate(KinSyncDestinations.FAMILY) },
                 onOpenDetails = { navController.navigate(KinSyncDestinations.DEBUG) },
             )
         }
@@ -122,6 +147,51 @@ fun KinSyncApp(container: AppContainer) {
                 factory = TimelineViewModel.Factory(container, context.applicationContext),
             )
             TimelineScreen(viewModel = timelineViewModel)
+        }
+        composable(KinSyncDestinations.FAMILY) {
+            val session by container.pairingRepository.session.collectAsState()
+            if (session?.role != ProfileRole.ELDER) {
+                RegistrationScreen(
+                    role = ProfileRole.ELDER,
+                    viewModel = viewModel(
+                        factory = RegistrationViewModel.Factory(ProfileRole.ELDER, container.pairingRepository),
+                    ),
+                )
+            } else {
+                FamilyScreen(
+                    viewModel = viewModel(factory = FamilyViewModel.Factory(container.pairingRepository)),
+                )
+            }
+        }
+        composable(KinSyncDestinations.CAREGIVER_REGISTRATION) {
+            val session by container.pairingRepository.session.collectAsState()
+            LaunchedEffect(session) {
+                if (session != null) {
+                    navController.navigate(KinSyncDestinations.CAREGIVER) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            }
+            RegistrationScreen(
+                role = ProfileRole.CAREGIVER,
+                viewModel = viewModel(
+                    factory = RegistrationViewModel.Factory(ProfileRole.CAREGIVER, container.pairingRepository),
+                ),
+            )
+        }
+        composable(KinSyncDestinations.CAREGIVER) {
+            val session by container.pairingRepository.session.collectAsState()
+            LaunchedEffect(session) {
+                // The backend no longer knows this phone, so it has to be registered again.
+                if (session == null) {
+                    navController.navigate(KinSyncDestinations.CAREGIVER_REGISTRATION) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            }
+            CaregiverScreen(
+                viewModel = viewModel(factory = CaregiverViewModel.Factory(container.pairingRepository)),
+            )
         }
         composable(KinSyncDestinations.DEBUG) {
             val debugViewModel: DebugViewModel = viewModel(

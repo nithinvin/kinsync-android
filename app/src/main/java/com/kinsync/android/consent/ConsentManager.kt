@@ -4,12 +4,13 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Version of the consent text shown on the consent screen. Bump it whenever the list of
- * collected signals changes, so an elder who agreed to an older text is asked again (FR-7.1).
+ * collected signals, or of what is sent to the backend, changes, so an elder who agreed to an older text is asked again (FR-7.1).
  *
  * - 1: Phase-1 text (unlock and screen on/off only).
  * - 2: Phase-2 text (adds app usage, last moved and coarse activity).
+ * - 3: Phase-3 text (names what is sent to the backend once family is connected).
  */
-const val CURRENT_CONSENT_VERSION = 2
+const val CURRENT_CONSENT_VERSION = 3
 
 /** Consent version assumed for installs that agreed before consent was versioned (Phase-1). */
 const val LEGACY_CONSENT_VERSION = 1

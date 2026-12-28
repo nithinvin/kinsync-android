@@ -1,10 +1,20 @@
 <resources>
     <string name="app_name">KinSync</string>
 
+    <string name="role_title">Welcome to KinSync</string>
+    <string name="role_intro">KinSync helps a family notice when someone who lives alone may need
+        help. Who will use this phone?</string>
+    <string name="role_elder_title">I live alone</string>
+    <string name="role_elder_body">KinSync learns my usual day on this phone, and my family is told
+        if something seems wrong.</string>
+    <string name="role_caregiver_title">I look after someone</string>
+    <string name="role_caregiver_body">I want to be told if someone in my family may need help.
+        Nothing about how I use my own phone is recorded.</string>
+
     <string name="consent_title">Before we start</string>
     <string name="consent_title_updated">KinSync has changed</string>
-    <string name="consent_updated_intro">KinSync now notices a few more things. Please read
-        what it does and agree again to keep it running.</string>
+    <string name="consent_updated_intro">KinSync can now connect to your family, so what it sends
+        has changed. Please read this and agree again to keep KinSync running.</string>
     <string name="consent_intro">KinSync quietly checks that your day looks normal for you. To
         do that, it notices:</string>
     <string name="consent_signal_unlocks">When you unlock your phone and when the screen turns
@@ -15,9 +25,15 @@
     <string name="consent_signal_activity">Whether you are still, walking or in a
         vehicle</string>
     <string name="consent_privacy">All of this stays on this phone, and you can see it in the
-        app. KinSync never reads what you type, never listens, and never tracks where you go.
-        Only a simple \"I\'m okay\" signal will ever be sent to your family. You can turn this
-        off at any time.</string>
+        app. KinSync never reads what you type, never listens, and never tracks where you go.</string>
+    <string name="consent_sent_intro">Nothing is sent until you connect your family. After that,
+        KinSync sends only this over the internet to its own server:</string>
+    <string name="consent_sent_name">The name you type in, and who you are connected to</string>
+    <string name="consent_sent_last_active">The last time you were active</string>
+    <string name="consent_sent_next_expected">The time by which KinSync expects you to be active
+        again</string>
+    <string name="consent_sent_why">If that time passes without a sign from you, the family you
+        connected is told. You can turn KinSync off at any time.</string>
     <string name="consent_agree">I agree, continue</string>
     <string name="consent_decline">No, don\'t monitor me</string>
     <string name="consent_declined_message">KinSync is off. Nothing is being collected. You can
@@ -68,6 +84,7 @@
     <string name="summary_time_earlier_day">%1$s, %2$s</string>
     <string name="summary_updated_note">App use is added up about every 15 minutes, so the last
         few minutes may be missing. Time on the home screen is not counted.</string>
+    <string name="summary_open_family">My family</string>
     <string name="summary_open_details">See everything KinSync recorded</string>
     <string name="summary_open_timeline">My day, hour by hour</string>
 
@@ -142,6 +159,59 @@
     <string name="duration_hours_minutes">%1$d h %2$02d min</string>
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_under_a_minute">under 1 min</string>
+
+    <string name="pairing_loading">Loading…</string>
+    <string name="pairing_please_wait">Please wait…</string>
+    <string name="pairing_try_again">Try again</string>
+    <string name="pairing_error_unreachable">KinSync could not be reached. Please check the
+        internet connection and try again.</string>
+    <string name="pairing_error_unauthorized">This phone is no longer connected to KinSync. Please
+        enter your name again.</string>
+    <string name="pairing_error_unexpected">Something went wrong. Please try again later.</string>
+    <string name="pairing_error_too_many_later">Too many tries. Please try again later.</string>
+    <plurals name="pairing_error_too_many">
+        <item quantity="one">Too many tries. Please try again in %1$d minute.</item>
+        <item quantity="other">Too many tries. Please try again in %1$d minutes.</item>
+    </plurals>
+
+    <string name="registration_name_label">Your name</string>
+    <string name="registration_continue">Continue</string>
+    <string name="registration_elder_title">Connect your family</string>
+    <string name="registration_elder_body">What does your family call you? They will see this name
+        in KinSync. It is stored on KinSync\'s server.</string>
+    <string name="registration_caregiver_title">What is your name?</string>
+    <string name="registration_caregiver_body">The person you look after will see this name. It is
+        stored on KinSync\'s server, together with who you are connected to and an address for
+        sending alerts to this phone. Nothing about how you use your phone is recorded or
+        sent.</string>
+
+    <string name="family_title">My family</string>
+    <string name="family_connected_title">Connected to you</string>
+    <string name="family_connected_none">No one yet.</string>
+    <string name="family_intro">To connect someone, get a code and read it to them. They type it into
+        KinSync on their own phone.</string>
+    <string name="family_show_code">Get a code</string>
+    <string name="family_new_code">Get a different code</string>
+    <string name="family_code_intro">Read this code to your family member:</string>
+    <string name="family_code_valid_until">It works once, until %1$s.</string>
+    <string name="family_code_expired">That code has run out. Get a new one when your family member is
+        ready.</string>
+    <string name="family_just_connected">%1$s is now connected to you.</string>
+    <string name="family_full">%1$d people are connected, which is the most KinSync allows.</string>
+
+    <string name="caregiver_title">People you look after</string>
+    <string name="caregiver_connected_title">Connected to you</string>
+    <string name="caregiver_connected_none">No one yet.</string>
+    <string name="caregiver_just_connected">You are now connected to %1$s.</string>
+    <string name="caregiver_code_title">Connect someone</string>
+    <string name="caregiver_code_body">Ask them to open KinSync on their phone, tap \"My family\" and
+        read you the 6-digit code.</string>
+    <string name="caregiver_code_label">6-digit code</string>
+    <string name="caregiver_connect">Connect</string>
+    <string name="caregiver_code_wrong">This code does not work. It may be mistyped, used already or
+        too old. Please check it or ask for a new one.</string>
+    <string name="caregiver_elder_full">This person already has three people connected, which is the
+        most KinSync allows.</string>
 
     <string name="monitoring_notification_title">KinSync is watching over you</string>
     <string name="monitoring_notification_body">Passively noting phone activity on this device.</string>
