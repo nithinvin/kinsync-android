@@ -21,10 +21,15 @@ android {
         val baseUrl = (project.findProperty("KINSYNC_BASE_URL") as? String)
             ?: "https://kinsync.ddns.net"
         buildConfigField("String", "KINSYNC_BASE_URL", "\"$baseUrl\"")
+
+        // For demos and tests only: the check-in window and the grace period in minutes. 0 = normal.
+        val testWindowMinutes = (project.findProperty("KINSYNC_TEST_WINDOW_MINUTES") as? String)?.toLong() ?: 0L
+        buildConfigField("long", "KINSYNC_TEST_WINDOW_MINUTES", "${testWindowMinutes}L")
     }
 
     buildTypes {
         release {
+            buildConfigField("long", "KINSYNC_TEST_WINDOW_MINUTES", "0L")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.CoarseActivity
+import com.kinsync.android.heartbeat.NudgePhase
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.ui.common.rememberActivityRecognitionGranted
 import com.kinsync.android.ui.common.usageDurationText
@@ -35,6 +36,8 @@ import java.time.format.FormatStyle
 @Composable
 fun SummaryScreen(
     viewModel: SummaryViewModel,
+    nudgePhase: NudgePhase,
+    onConfirmOk: () -> Unit,
     onAllowActivityRecognition: () -> Unit,
     onOpenTimeline: () -> Unit,
     onOpenFamily: () -> Unit,
@@ -47,6 +50,8 @@ fun SummaryScreen(
         today = viewModel.today,
         state = state,
         lastMoved = lastMoved,
+        nudgePhase = nudgePhase,
+        onConfirmOk = onConfirmOk,
         isUsageAccessGranted = viewModel.isUsageAccessGranted,
         isActivityRecognitionGranted = rememberActivityRecognitionGranted(),
         onAllowActivityRecognition = onAllowActivityRecognition,
@@ -62,6 +67,8 @@ fun SummaryContent(
     today: LocalDate,
     state: SummaryUiState?,
     lastMoved: LastMovedStatus,
+    nudgePhase: NudgePhase,
+    onConfirmOk: () -> Unit,
     isUsageAccessGranted: Boolean,
     isActivityRecognitionGranted: Boolean,
     onAllowActivityRecognition: () -> Unit,
@@ -81,6 +88,10 @@ fun SummaryContent(
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(Modifier.height(8.dp))
+        if (nudgePhase != NudgePhase.NONE) {
+            NudgeCard(nudgePhase, onConfirmOk)
+            Spacer(Modifier.height(12.dp))
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -110,6 +121,22 @@ fun SummaryContent(
         }
         OutlinedButton(onClick = onOpenDetails, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.summary_open_details))
+        }
+    }
+}
+
+/** The same question as the notification, for an elder who is already in the app (FR-4.2). */
+@Composable
+private fun NudgeCard(phase: NudgePhase, onConfirmOk: () -> Unit) {
+    val isMissed = phase == NudgePhase.MISSED
+    SummaryCard(stringResource(if (isMissed) R.string.nudge_missed_title else R.string.nudge_title)) {
+        Text(
+            stringResource(if (isMissed) R.string.nudge_missed_body else R.string.nudge_body),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = onConfirmOk, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.nudge_confirm))
         }
     }
 }

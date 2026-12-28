@@ -1,6 +1,5 @@
 package com.kinsync.android.heartbeat
 
-import com.kinsync.android.baseline.ElderDay
 import com.kinsync.android.baseline.UsualDay
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
@@ -26,17 +25,18 @@ class HeartbeatSender(
     private val store: HeartbeatStore,
     private val usualDay: suspend () -> UsualDay?,
     private val mayCollect: () -> Boolean,
+    private val rules: CheckInRules = CheckInRules(),
     /** Asked every time, because the phone's time zone can change while the app runs. */
     private val clock: () -> Clock = Clock::systemDefaultZone,
 ) {
     private val mutex = Mutex()
 
-    /** Sends the first activity of each of the elder's days; later ones say nothing new. */
+    /** Sends the first activity of each of the elder's days, and any activity after a nudge. */
     suspend fun onActivity(activityEpochMillis: Long): HeartbeatOutcome = mutex.withLock {
         val profileId = registeredElderId() ?: return HeartbeatOutcome.DONE
         if (usualDay() == null) return HeartbeatOutcome.DONE
         val state = stateFor(profileId)
-        if (isSameElderDay(state.sentActivityEpochMillis, activityEpochMillis)) return HeartbeatOutcome.DONE
+        if (!rules.isWorthReporting(activityEpochMillis, state, clock().zone)) return HeartbeatOutcome.DONE
 
         store.save(state.copy(pendingActivityEpochMillis = activityEpochMillis))
         deliver(profileId)
@@ -52,7 +52,7 @@ class HeartbeatSender(
         val activity = state.pendingActivityEpochMillis ?: return HeartbeatOutcome.DONE
         val usualDay = usualDay() ?: return HeartbeatOutcome.DONE
         val now = clock()
-        val deadline = CheckInDeadline.after(activity, usualDay, now.zone)
+        val deadline = rules.after(activity, usualDay, now.zone).deadline
         if (!deadline.isAfter(now.instant())) {
             // Too late to be useful: only new activity can say that the elder is well.
             store.save(state.copy(pendingActivityEpochMillis = null))
@@ -89,10 +89,4 @@ class HeartbeatSender(
     /** A new registration starts from zero: the backend knows nothing about it yet. */
     private fun stateFor(profileId: String): HeartbeatState =
         store.state.value.takeIf { it.profileId == profileId } ?: HeartbeatState(profileId = profileId)
-
-    private fun isSameElderDay(firstEpochMillis: Long?, secondEpochMillis: Long): Boolean {
-        if (firstEpochMillis == null) return false
-        val zoneId = clock().zone
-        return ElderDay.dateOf(firstEpochMillis, zoneId) == ElderDay.dateOf(secondEpochMillis, zoneId)
-    }
 }

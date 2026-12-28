@@ -217,6 +217,11 @@
     <string name="check_in_not_delivered">You were active, but KinSync could not send that yet. It
         keeps trying. Please check the internet connection.</string>
     <string name="check_in_delivered">You were active: %1$s\nExpected again by: %2$s</string>
+    <string name="check_in_overdue">You were last active: %1$s\nKinSync is waiting for a sign from you.
+        Please go back and tap \"I\'m OK\".</string>
+    <string name="check_in_notifications_off">Notifications are off for KinSync. It cannot ask you first
+        before your family is told. Please allow them in Settings, Apps, KinSync.</string>
+    <string name="check_in_test_timing">Test version: all waiting times are only a few minutes.</string>
     <string name="withdrawal_pending">KinSync is telling its server to disconnect your family. This
         needs the internet. Until it is done, your family could still get a message about you.</string>
 
@@ -233,6 +238,18 @@
         too old. Please check it or ask for a new one.</string>
     <string name="caregiver_elder_full">This person already has three people connected, which is the
         most KinSync allows.</string>
+
+    <string name="nudge_channel_name">Questions to you</string>
+    <string name="nudge_title">Everything OK?</string>
+    <string name="nudge_body">If you are fine, unlock your phone or tap \"I\'m OK\".</string>
+    <string name="nudge_missed_title">Are you OK?</string>
+    <string name="nudge_missed_body">Your family may get a message soon. If you are fine, unlock your phone or
+        tap \"I\'m OK\".</string>
+    <string name="nudge_confirm">I\'m OK</string>
+    <string name="nudge_thanks_title">Thank you</string>
+    <string name="nudge_thanks_body">KinSync has noted that you are OK.</string>
+    <string name="nudge_thanks_not_sent">KinSync has noted that you are OK, but could not send it yet. It
+        keeps trying.</string>
 
     <string name="monitoring_notification_title">KinSync is watching over you</string>
     <string name="monitoring_notification_body">Passively noting phone activity on this device.</string>

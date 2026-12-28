@@ -148,8 +148,14 @@ fun KinSyncApp(container: AppContainer) {
             val summaryViewModel: SummaryViewModel = viewModel(
                 factory = SummaryViewModel.Factory(container, context.applicationContext),
             )
+            val nudgePhase by container.nudge.phase.collectAsState()
             SummaryScreen(
                 viewModel = summaryViewModel,
+                nudgePhase = nudgePhase,
+                onConfirmOk = {
+                    val answeredAt = System.currentTimeMillis()
+                    coroutineScope.launch { container.activityReporter.report(answeredAt) }
+                },
                 onAllowActivityRecognition = {
                     navController.navigate(KinSyncDestinations.ACTIVITY_RECOGNITION)
                 },
@@ -179,6 +185,7 @@ fun KinSyncApp(container: AppContainer) {
             } else {
                 FamilyScreen(
                     viewModel = viewModel(factory = FamilyViewModel.Factory(container)),
+                    isTestTiming = container.checkInRules.isTestTiming,
                 )
             }
         }

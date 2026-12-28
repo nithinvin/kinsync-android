@@ -14,7 +14,6 @@ import com.kinsync.android.KinSyncApplication
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.ActivityTransitionRegistrar
 import com.kinsync.android.baseline.BaselineWorker
-import com.kinsync.android.heartbeat.HeartbeatOutcome
 import com.kinsync.android.heartbeat.HeartbeatWorker
 import com.kinsync.android.movement.MovementEvent
 import com.kinsync.android.movement.MovementEventDao
@@ -22,6 +21,7 @@ import com.kinsync.android.movement.SignificantMotionDetector
 import com.kinsync.android.usage.AppUsageCollectionWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -45,6 +45,7 @@ class MonitoringService : Service() {
     private lateinit var motionDetector: SignificantMotionDetector
     private var isReceiverRegistered = false
     private var isMotionDetectorStarted = false
+    private var nudgeJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -65,6 +66,7 @@ class MonitoringService : Service() {
         if (container.heartbeatStore.state.value.pendingActivityEpochMillis != null) {
             HeartbeatWorker.enqueue(this)
         }
+        watchCheckIns(wasUnlockedAfterBoot = intent?.getBooleanExtra(EXTRA_UNLOCKED_AFTER_BOOT, false) == true)
         return START_STICKY
     }
 
@@ -79,6 +81,24 @@ class MonitoringService : Service() {
         isMotionDetectorStarted = false
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    /** The first unlock after a reboot comes first, so that it can answer an open question. */
+    private fun watchCheckIns(wasUnlockedAfterBoot: Boolean) {
+        val bootReport = if (wasUnlockedAfterBoot) {
+            val bootedAt = System.currentTimeMillis()
+            serviceScope.launch { container.activityReporter.report(bootedAt) }
+        } else {
+            null
+        }
+        if (nudgeJob != null) {
+            serviceScope.launch { container.nudge.update() }
+            return
+        }
+        nudgeJob = serviceScope.launch {
+            bootReport?.join()
+            container.nudge.keepUpToDate()
+        }
     }
 
     /**
@@ -119,14 +139,8 @@ class MonitoringService : Service() {
             dao.insert(UnlockEvent(eventType = eventType, timestampEpochMillis = timestampEpochMillis))
             // Only an unlock is a sign of a person; the screen also turns on by itself (ADR-0007).
             if (eventType == UnlockEventType.USER_PRESENT) {
-                reportActivity(timestampEpochMillis)
+                container.activityReporter.report(timestampEpochMillis)
             }
-        }
-    }
-
-    private suspend fun reportActivity(timestampEpochMillis: Long) {
-        if (container.heartbeatSender.onActivity(timestampEpochMillis) == HeartbeatOutcome.RETRY_LATER) {
-            HeartbeatWorker.enqueue(this)
         }
     }
 
@@ -152,14 +166,20 @@ class MonitoringService : Service() {
         private const val CHANNEL_ID = "kinsync_monitoring"
         private const val NOTIFICATION_ID = 1001
 
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, MonitoringService::class.java))
+        private const val EXTRA_UNLOCKED_AFTER_BOOT = "unlocked_after_boot"
+
+        /** [wasUnlockedAfterBoot]: a person has unlocked the phone since it was switched on. */
+        fun start(context: Context, wasUnlockedAfterBoot: Boolean = false) {
+            val intent = Intent(context, MonitoringService::class.java)
+                .putExtra(EXTRA_UNLOCKED_AFTER_BOOT, wasUnlockedAfterBoot)
+            ContextCompat.startForegroundService(context, intent)
         }
 
         fun stop(context: Context) {
             AppUsageCollectionWorker.cancel(context)
             BaselineWorker.cancel(context)
             HeartbeatWorker.cancel(context)
+            (context.applicationContext as KinSyncApplication).container.nudge.cancel()
             ActivityTransitionRegistrar(context).unregister()
             context.stopService(Intent(context, MonitoringService::class.java))
         }

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.CoarseActivity
+import com.kinsync.android.heartbeat.NudgePhase
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.summary.DailySummary
 import com.kinsync.android.summary.UnlockSummary
@@ -45,10 +46,12 @@ class SummaryContentTest {
     private var detailsClicks = 0
     private var timelineClicks = 0
     private var familyClicks = 0
+    private var confirmClicks = 0
 
     private fun show(
         state: SummaryUiState? = typicalDay,
         lastMoved: LastMovedStatus = LastMovedStatus.NotYet,
+        nudgePhase: NudgePhase = NudgePhase.NONE,
         isUsageAccessGranted: Boolean = true,
         isActivityRecognitionGranted: Boolean = true,
     ) {
@@ -57,6 +60,8 @@ class SummaryContentTest {
                 today = today,
                 state = state,
                 lastMoved = lastMoved,
+                nudgePhase = nudgePhase,
+                onConfirmOk = { confirmClicks++ },
                 isUsageAccessGranted = isUsageAccessGranted,
                 isActivityRecognitionGranted = isActivityRecognitionGranted,
                 onAllowActivityRecognition = { allowClicks++ },
@@ -142,5 +147,29 @@ class SummaryContentTest {
         composeRule.onNodeWithText(text(R.string.summary_open_family)).performClick()
 
         assertEquals(1, familyClicks)
+    }
+
+    @Test
+    fun noQuestion_onAUsualDay() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.nudge_confirm)).assertDoesNotExist()
+    }
+
+    @Test
+    fun question_isAnsweredWithOneTap() {
+        show(nudgePhase = NudgePhase.ASKING)
+
+        composeRule.onNodeWithText(text(R.string.nudge_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.nudge_confirm)).performClick()
+
+        assertEquals(1, confirmClicks)
+    }
+
+    @Test
+    fun missedCheckIn_saysThatTheFamilyMayBeTold() {
+        show(nudgePhase = NudgePhase.MISSED)
+
+        composeRule.onNodeWithText(text(R.string.nudge_missed_body)).assertIsDisplayed()
     }
 }

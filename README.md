@@ -29,6 +29,8 @@ This repo's own docs cover what's specific to the Android client:
   consent text that names what is sent (P4).
 - 🟡 Heartbeat after the first unlock of the day, with the next check-in deadline; "Stop monitoring"
   also disconnects the family at the backend (P5).
+- 🟡 "Everything OK? Tap to confirm" when the usual check-in window ends without an unlock, and once
+  more after the 30-minute grace period (P6).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).

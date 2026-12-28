@@ -155,13 +155,27 @@ com.kinsync.android
   kept in app-private preferences. `EncryptedSharedPreferences` was not used because Google has
   deprecated it. Every save makes a new key, so a damaged key never blocks registering again; an
   unreadable session counts as "not registered". `DeviceSession.toString` leaves out token and name.
-- **A heartbeat needs a person** (Phase-3 P5, rules in ADR-0007). Only an unlock calls
-  `HeartbeatSender.onActivity`, which reports the first activity of each elder's day. The sender
+- **A heartbeat needs a person** (Phase-3 P5, rules in ADR-0007). Only an unlock or the answer to the
+  nudge calls `HeartbeatSender.onActivity`, which reports the first activity of each elder's day. The sender
   tries at once; if that fails, `HeartbeatWorker` repeats it when there is a network, with pauses of
   one minute and more. A repeat can never look like new activity:
   - The deadline is calculated from the time of the unlock, not from the time of sending.
   - When that deadline has passed, the heartbeat is dropped.
   - Every attempt has a higher number, stored before sending, so the backend ignores late copies.
+- **The nudge follows the deadline that the backend holds** (Phase-3 P6). `NudgePlan` counts back from it,
+  so phone and backend cannot disagree. `Nudge` shows the question, sets the next alarm and takes the
+  question back after any activity, also while that activity waits for a connection.
+  - It uses `AlarmManager`, because a phone that lies still delays WorkManager jobs for hours. Exact
+    alarms need no extra permission while KinSync is exempt from battery optimization.
+  - The alarm is set again whenever `MonitoringService` starts.
+  - Unlocking the phone answers it. So does the "I'm OK" button, even while the phone is locked with a
+    PIN, or a tap anywhere on the notification once the phone is unlocked. Without a PIN, Android 10
+    wants two taps on the lock screen. The main screen shows the same question.
+- **The unlock after a reboot** happens before Android starts any app. `BootCompletedReceiver` counts it
+  only if the phone has a PIN, pattern or password and is not locked at that moment.
+- **Short test times:** `-PKINSYNC_TEST_WINDOW_MINUTES=2` ends the window two minutes after every activity.
+  Release builds ignore it, and "My family" says that it is a test version. Never leave such a build
+  on a phone that is really used.
 - **Withdrawing consent** ("Stop monitoring", after a question, or "No" on the consent screen) stops
   collection at once and marks the registration as "withdrawing". `WithdrawalWorker` then deletes the
   profile at the backend and tries until it works, also after a restart. Until then no heartbeat is

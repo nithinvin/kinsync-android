@@ -92,6 +92,7 @@ editing tracked files:
 
 ```bash
 ./gradlew installDebug -PKINSYNC_BASE_URL=https://your-alternate-host
+./gradlew installDebug -PKINSYNC_TEST_WINDOW_MINUTES=2   # demo: check-in window and grace period of 2 minutes
 ```
 
 To confirm independently of the app that the backend is reachable (matches what the debug screen

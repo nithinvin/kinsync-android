@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kinsync.android.AppContainer
 import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.heartbeat.CheckInRules
 import com.kinsync.android.heartbeat.CheckInStatus
 import com.kinsync.android.heartbeat.HeartbeatState
 import com.kinsync.android.network.ApiFailure
@@ -50,6 +51,7 @@ class FamilyViewModel(
     private val repository: PairingRepository,
     baseline: Flow<Baseline?>,
     heartbeat: Flow<HeartbeatState>,
+    rules: CheckInRules = CheckInRules(),
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _state = MutableStateFlow(FamilyUiState())
@@ -58,7 +60,7 @@ class FamilyViewModel(
     /** What was last reported to the backend; null until it is known. */
     val checkInStatus: StateFlow<CheckInStatus?> =
         combine(baseline, heartbeat, repository.session) { latestBaseline, heartbeatState, session ->
-            CheckInStatus.of(latestBaseline, heartbeatState, session?.profileId, now().toEpochMilli())
+            CheckInStatus.of(latestBaseline, heartbeatState, session?.profileId, now().toEpochMilli(), rules)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** Keeps the list up to date until cancelled; run it only while the screen is visible. */
@@ -130,6 +132,7 @@ class FamilyViewModel(
                 repository = container.pairingRepository,
                 baseline = container.database.baselineDao().observe(),
                 heartbeat = container.heartbeatStore.state,
+                rules = container.checkInRules,
             ) as T
         }
     }

@@ -21,12 +21,19 @@ import java.time.format.DateTimeFormatter
 
 /** Shows the elder what was sent last, or why nothing is sent (FR-2.5, FR-3.2). */
 @Composable
-fun CheckInCard(status: CheckInStatus, zoneId: ZoneId) {
+fun CheckInCard(
+    status: CheckInStatus,
+    zoneId: ZoneId,
+    areNotificationsOn: Boolean = true,
+    isTestTiming: Boolean = false,
+) {
     val text = when (status) {
         is CheckInStatus.Learning ->
             stringResource(R.string.check_in_learning, status.usableDayCount, UsualDayCalculator.MIN_DAYS)
         CheckInStatus.WaitingForActivity -> stringResource(R.string.check_in_waiting)
         CheckInStatus.NotDelivered -> stringResource(R.string.check_in_not_delivered)
+        is CheckInStatus.Overdue ->
+            stringResource(R.string.check_in_overdue, dayAndTime(status.activityEpochMillis, zoneId))
         is CheckInStatus.Delivered -> stringResource(
             R.string.check_in_delivered,
             dayAndTime(status.activityEpochMillis, zoneId),
@@ -38,6 +45,18 @@ fun CheckInCard(status: CheckInStatus, zoneId: ZoneId) {
             Text(stringResource(R.string.check_in_title), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(text, style = MaterialTheme.typography.bodyLarge)
+            if (!areNotificationsOn) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.check_in_notifications_off),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (isTestTiming) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.check_in_test_timing), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

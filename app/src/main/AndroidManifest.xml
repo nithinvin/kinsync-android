@@ -87,6 +87,11 @@
             android:name=".activityrecognition.ActivityTransitionReceiver"
             android:exported="false" />
 
+        <!-- Reached only through this app's own alarm and notification. -->
+        <receiver
+            android:name=".heartbeat.NudgeReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

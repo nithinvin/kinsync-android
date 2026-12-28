@@ -17,15 +17,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.kinsync.android.R
@@ -38,14 +44,25 @@ import java.time.format.FormatStyle
 
 /** The elder's family: who is connected, and a code to connect someone new. */
 @Composable
-fun FamilyScreen(viewModel: FamilyViewModel) {
+fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean) {
     val state by viewModel.state.collectAsState()
     val checkInStatus by viewModel.checkInStatus.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() }
     }
-    FamilyContent(state = state, checkInStatus = checkInStatus, onRequestCode = viewModel::requestCode)
+    val context = LocalContext.current
+    var areNotificationsOn by remember { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        areNotificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+    FamilyContent(
+        state = state,
+        checkInStatus = checkInStatus,
+        onRequestCode = viewModel::requestCode,
+        areNotificationsOn = areNotificationsOn,
+        isTestTiming = isTestTiming,
+    )
 }
 
 @Composable
@@ -53,6 +70,8 @@ fun FamilyContent(
     state: FamilyUiState,
     checkInStatus: CheckInStatus?,
     onRequestCode: () -> Unit,
+    areNotificationsOn: Boolean = true,
+    isTestTiming: Boolean = false,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
     Column(
@@ -71,7 +90,7 @@ fun FamilyContent(
         )
         Spacer(Modifier.height(16.dp))
         if (checkInStatus != null) {
-            CheckInCard(checkInStatus, zoneId)
+            CheckInCard(checkInStatus, zoneId, areNotificationsOn, isTestTiming)
             Spacer(Modifier.height(16.dp))
         }
         if (state.justConnected != null) {

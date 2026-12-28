@@ -1,5 +1,6 @@
 package com.kinsync.android.collector
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,17 @@ class BootCompletedReceiver : BroadcastReceiver() {
 
         val container = (context.applicationContext as KinSyncApplication).container
         if (container.consentManager.currentState().canCollect) {
-            MonitoringService.start(context)
+            MonitoringService.start(context, wasUnlockedAfterBoot = isUnlockedByPerson(context))
         }
+    }
+
+    /**
+     * Android tells apps about a reboot only after the first unlock, so KinSync cannot see that
+     * unlock itself. A phone with a PIN, pattern or password that is not locked now was unlocked by
+     * a person. A phone without one, or one that Android restarted by itself, proves nothing.
+     */
+    private fun isUnlockedByPerson(context: Context): Boolean {
+        val keyguardManager = context.getSystemService(KeyguardManager::class.java)
+        return keyguardManager.isDeviceSecure && !keyguardManager.isDeviceLocked
     }
 }

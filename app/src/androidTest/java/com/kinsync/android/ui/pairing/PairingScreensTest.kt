@@ -37,12 +37,19 @@ class PairingScreensTest {
         composeRule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
 
-    private fun showFamily(state: FamilyUiState, checkInStatus: CheckInStatus? = null) {
+    private fun showFamily(
+        state: FamilyUiState,
+        checkInStatus: CheckInStatus? = null,
+        areNotificationsOn: Boolean = true,
+        isTestTiming: Boolean = false,
+    ) {
         composeRule.setContent {
             FamilyContent(
                 state = state,
                 checkInStatus = checkInStatus,
                 onRequestCode = {},
+                areNotificationsOn = areNotificationsOn,
+                isTestTiming = isTestTiming,
                 zoneId = ZoneOffset.UTC,
             )
         }
@@ -158,6 +165,21 @@ class PairingScreensTest {
         showFamily(FamilyUiState(caregivers = emptyList()), CheckInStatus.Learning(5))
 
         assertShown(text(R.string.check_in_learning, 5, 7))
+    }
+
+    @Test
+    fun family_warnsWhenTheElderCannotBeAsked() {
+        val activity = Instant.parse("2027-01-18T07:05:00Z").toEpochMilli()
+        showFamily(
+            FamilyUiState(caregivers = emptyList()),
+            CheckInStatus.Overdue(activity),
+            areNotificationsOn = false,
+            isTestTiming = true,
+        )
+
+        assertShown(text(R.string.check_in_overdue, "Monday, 07:05"))
+        assertShown(text(R.string.check_in_notifications_off))
+        assertShown(text(R.string.check_in_test_timing))
     }
 
     @Test

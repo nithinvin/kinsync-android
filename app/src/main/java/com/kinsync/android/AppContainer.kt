@@ -5,9 +5,14 @@ import com.kinsync.android.baseline.BaselineUpdater
 import com.kinsync.android.consent.ConsentManager
 import com.kinsync.android.consent.SharedPreferencesConsentManager
 import com.kinsync.android.data.AppDatabase
+import com.kinsync.android.heartbeat.ActivityReporter
+import com.kinsync.android.heartbeat.CheckInRules
 import com.kinsync.android.heartbeat.HeartbeatSender
 import com.kinsync.android.heartbeat.HeartbeatStore
+import com.kinsync.android.heartbeat.Nudge
 import com.kinsync.android.heartbeat.SharedPreferencesHeartbeatStore
+import com.kinsync.android.heartbeat.SystemNudgeAlarm
+import com.kinsync.android.heartbeat.SystemNudgeNotifier
 import com.kinsync.android.network.BackendConfig
 import com.kinsync.android.network.HealthApiClient
 import com.kinsync.android.network.KinSyncApiClient
@@ -27,7 +32,10 @@ interface AppContainer {
     val healthApiClient: HealthApiClient
     val pairingRepository: PairingRepository
     val heartbeatStore: HeartbeatStore
+    val checkInRules: CheckInRules
     val heartbeatSender: HeartbeatSender
+    val activityReporter: ActivityReporter
+    val nudge: Nudge
     val appUsageCollector: AppUsageCollector
     val baselineUpdater: BaselineUpdater
 }
@@ -56,12 +64,31 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
         SharedPreferencesHeartbeatStore(appContext)
     }
 
+    override val checkInRules = CheckInRules(testWindowMinutes = BuildConfig.KINSYNC_TEST_WINDOW_MINUTES)
+
     override val heartbeatSender: HeartbeatSender by lazy {
         HeartbeatSender(
             repository = pairingRepository,
             store = heartbeatStore,
             usualDay = { database.baselineDao().observe().first()?.usualDay },
             mayCollect = { consentManager.currentState().canCollect },
+            rules = checkInRules,
+        )
+    }
+
+    override val activityReporter: ActivityReporter by lazy {
+        ActivityReporter(appContext, heartbeatSender)
+    }
+
+    override val nudge: Nudge by lazy {
+        Nudge(
+            repository = pairingRepository,
+            store = heartbeatStore,
+            usualDay = { database.baselineDao().observe().first()?.usualDay },
+            mayCollect = { consentManager.currentState().canCollect },
+            rules = checkInRules,
+            alarm = SystemNudgeAlarm(appContext),
+            notifier = SystemNudgeNotifier(appContext),
         )
     }
 
