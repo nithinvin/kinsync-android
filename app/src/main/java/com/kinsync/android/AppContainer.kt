@@ -5,6 +5,9 @@ import com.kinsync.android.baseline.BaselineUpdater
 import com.kinsync.android.consent.ConsentManager
 import com.kinsync.android.consent.SharedPreferencesConsentManager
 import com.kinsync.android.data.AppDatabase
+import com.kinsync.android.heartbeat.HeartbeatSender
+import com.kinsync.android.heartbeat.HeartbeatStore
+import com.kinsync.android.heartbeat.SharedPreferencesHeartbeatStore
 import com.kinsync.android.network.BackendConfig
 import com.kinsync.android.network.HealthApiClient
 import com.kinsync.android.network.KinSyncApiClient
@@ -13,6 +16,7 @@ import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.usage.AppUsageCollector
 import com.kinsync.android.usage.SharedPreferencesAppUsageCursorStore
 import com.kinsync.android.usage.UsageStatsManagerEventSource
+import kotlinx.coroutines.flow.first
 
 /**
  * Minimal manual dependency container (no DI framework yet, per CONSTITUTION.md §VII).
@@ -22,6 +26,8 @@ interface AppContainer {
     val consentManager: ConsentManager
     val healthApiClient: HealthApiClient
     val pairingRepository: PairingRepository
+    val heartbeatStore: HeartbeatStore
+    val heartbeatSender: HeartbeatSender
     val appUsageCollector: AppUsageCollector
     val baselineUpdater: BaselineUpdater
 }
@@ -43,6 +49,19 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
         PairingRepository(
             apiClient = KinSyncApiClient(BackendConfig.requireHttps(BuildConfig.KINSYNC_BASE_URL)),
             sessionStore = EncryptedSessionStore(appContext),
+        )
+    }
+
+    override val heartbeatStore: HeartbeatStore by lazy {
+        SharedPreferencesHeartbeatStore(appContext)
+    }
+
+    override val heartbeatSender: HeartbeatSender by lazy {
+        HeartbeatSender(
+            repository = pairingRepository,
+            store = heartbeatStore,
+            usualDay = { database.baselineDao().observe().first()?.usualDay },
+            mayCollect = { consentManager.currentState().canCollect },
         )
     }
 

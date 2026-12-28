@@ -26,6 +26,8 @@ class DebugEventListContentTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    private var stopClicks = 0
+
     private fun text(id: Int) = composeRule.activity.getString(id)
 
     private fun show(
@@ -48,7 +50,7 @@ class DebugEventListContentTest {
                 recentActivity = recentActivity,
                 events = emptyList(),
                 onAllowActivityRecognition = onAllowActivityRecognition,
-                onRevokeConsent = {},
+                onRevokeConsent = { stopClicks++ },
             )
         }
     }
@@ -157,5 +159,20 @@ class DebugEventListContentTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.debug_activity_ended, walking))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun stopMonitoring_asksFirst() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.debug_revoke_consent)).performClick()
+        composeRule.onNodeWithText(text(R.string.stop_dialog_body)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.stop_dialog_cancel)).performClick()
+        assertEquals(0, stopClicks)
+
+        composeRule.onNodeWithText(text(R.string.debug_revoke_consent)).performClick()
+        composeRule.onNodeWithText(text(R.string.stop_dialog_confirm)).performClick()
+        assertEquals(1, stopClicks)
+        composeRule.onNodeWithText(text(R.string.stop_dialog_body)).assertDoesNotExist()
     }
 }

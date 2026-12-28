@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kinsync.android.R
+import com.kinsync.android.heartbeat.CheckInStatus
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
@@ -36,8 +37,15 @@ class PairingScreensTest {
         composeRule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
 
-    private fun showFamily(state: FamilyUiState) {
-        composeRule.setContent { FamilyContent(state = state, onRequestCode = {}, zoneId = ZoneOffset.UTC) }
+    private fun showFamily(state: FamilyUiState, checkInStatus: CheckInStatus? = null) {
+        composeRule.setContent {
+            FamilyContent(
+                state = state,
+                checkInStatus = checkInStatus,
+                onRequestCode = {},
+                zoneId = ZoneOffset.UTC,
+            )
+        }
     }
 
     private fun showCaregiver(state: CaregiverUiState) {
@@ -134,5 +142,31 @@ class PairingScreensTest {
 
         assertShown("Amma")
         assertShown(text(R.string.caregiver_just_connected, "Amma"))
+    }
+
+    @Test
+    fun family_showsWhatWasSent() {
+        val activity = Instant.parse("2027-01-18T07:05:00Z").toEpochMilli()
+        val deadline = Instant.parse("2027-01-19T08:45:00Z").toEpochMilli()
+        showFamily(FamilyUiState(caregivers = emptyList()), CheckInStatus.Delivered(activity, deadline))
+
+        assertShown(text(R.string.check_in_delivered, "Monday, 07:05", "Tuesday, 08:45"))
+    }
+
+    @Test
+    fun family_saysThatNothingIsSentWhileLearning() {
+        showFamily(FamilyUiState(caregivers = emptyList()), CheckInStatus.Learning(5))
+
+        assertShown(text(R.string.check_in_learning, 5, 7))
+    }
+
+    @Test
+    fun disconnecting_offersToTryAgain() {
+        var retries = 0
+        composeRule.setContent { DisconnectingScreen(onRetry = { retries++ }) }
+
+        composeRule.onNodeWithText(text(R.string.pairing_try_again)).performClick()
+
+        assertEquals(1, retries)
     }
 }

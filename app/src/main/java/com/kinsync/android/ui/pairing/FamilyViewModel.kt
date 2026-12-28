@@ -3,6 +3,10 @@ package com.kinsync.android.ui.pairing
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.kinsync.android.AppContainer
+import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.heartbeat.CheckInStatus
+import com.kinsync.android.heartbeat.HeartbeatState
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
 import com.kinsync.android.pairing.LinkedPerson
@@ -11,9 +15,13 @@ import com.kinsync.android.pairing.PairingLimits
 import com.kinsync.android.pairing.PairingRepository
 import java.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,10 +48,18 @@ data class FamilyUiState(
 /** The elder's side of pairing (FR-1.2, FR-1.4). */
 class FamilyViewModel(
     private val repository: PairingRepository,
+    baseline: Flow<Baseline?>,
+    heartbeat: Flow<HeartbeatState>,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _state = MutableStateFlow(FamilyUiState())
     val state: StateFlow<FamilyUiState> = _state.asStateFlow()
+
+    /** What was last reported to the backend; null until it is known. */
+    val checkInStatus: StateFlow<CheckInStatus?> =
+        combine(baseline, heartbeat, repository.session) { latestBaseline, heartbeatState, session ->
+            CheckInStatus.of(latestBaseline, heartbeatState, session?.profileId, now().toEpochMilli())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** Keeps the list up to date until cancelled; run it only while the screen is visible. */
     suspend fun keepUpToDate() {
@@ -101,15 +117,20 @@ class FamilyViewModel(
 
     private companion object {
         const val REFRESH_INTERVAL_MILLIS = 5_000L
+        const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 
-    class Factory(private val repository: PairingRepository) : ViewModelProvider.Factory {
+    class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(FamilyViewModel::class.java)) {
                 "Unknown ViewModel class: $modelClass"
             }
-            return FamilyViewModel(repository) as T
+            return FamilyViewModel(
+                repository = container.pairingRepository,
+                baseline = container.database.baselineDao().observe(),
+                heartbeat = container.heartbeatStore.state,
+            ) as T
         }
     }
 }

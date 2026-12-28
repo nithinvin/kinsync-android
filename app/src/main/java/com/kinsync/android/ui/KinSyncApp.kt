@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import com.kinsync.android.AppContainer
 import com.kinsync.android.collector.MonitoringService
 import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.pairing.WithdrawalWorker
 import com.kinsync.android.ui.debug.DebugEventListScreen
 import com.kinsync.android.ui.debug.DebugViewModel
 import com.kinsync.android.ui.onboarding.ActivityRecognitionScreen
@@ -22,6 +23,7 @@ import com.kinsync.android.ui.onboarding.RoleSelectionScreen
 import com.kinsync.android.ui.onboarding.UsageAccessScreen
 import com.kinsync.android.ui.pairing.CaregiverScreen
 import com.kinsync.android.ui.pairing.CaregiverViewModel
+import com.kinsync.android.ui.pairing.DisconnectingScreen
 import com.kinsync.android.ui.pairing.FamilyScreen
 import com.kinsync.android.ui.pairing.FamilyViewModel
 import com.kinsync.android.ui.pairing.RegistrationScreen
@@ -54,6 +56,21 @@ fun KinSyncApp(container: AppContainer) {
         if (startDestination == KinSyncDestinations.SUMMARY) {
             MonitoringService.start(context)
         }
+        if (container.pairingRepository.isWithdrawing.value) {
+            WithdrawalWorker.enqueue(context)
+        }
+    }
+
+    // Collection stops at once; the backend is told as soon as there is a network (FR-7.3).
+    val withdrawConsent = {
+        MonitoringService.stop(context)
+        coroutineScope.launch {
+            container.consentManager.revokeConsentAndReset()
+            if (container.pairingRepository.startWithdrawal()) {
+                WithdrawalWorker.enqueue(context)
+            }
+        }
+        Unit
     }
 
     NavHost(navController = navController, startDestination = startDestination) {
@@ -72,8 +89,10 @@ fun KinSyncApp(container: AppContainer) {
         composable(KinSyncDestinations.CONSENT) {
             val consentState by container.consentManager.observeState()
                 .collectAsState(initial = container.consentManager.currentState())
+            val isWithdrawalPending by container.pairingRepository.isWithdrawing.collectAsState()
             ConsentScreen(
                 isReconsent = consentState.needsReconsent,
+                isWithdrawalPending = isWithdrawalPending,
                 onAgree = {
                     val next = KinSyncDestinations.afterConsentFor(consentState)
                     coroutineScope.launch { container.consentManager.grantConsent() }
@@ -87,10 +106,7 @@ fun KinSyncApp(container: AppContainer) {
                         }
                     }
                 },
-                onDecline = {
-                    coroutineScope.launch { container.consentManager.revokeConsentAndReset() }
-                    MonitoringService.stop(context)
-                },
+                onDecline = withdrawConsent,
             )
         }
         composable(KinSyncDestinations.USAGE_ACCESS) {
@@ -150,7 +166,10 @@ fun KinSyncApp(container: AppContainer) {
         }
         composable(KinSyncDestinations.FAMILY) {
             val session by container.pairingRepository.session.collectAsState()
-            if (session?.role != ProfileRole.ELDER) {
+            val isWithdrawing by container.pairingRepository.isWithdrawing.collectAsState()
+            if (isWithdrawing) {
+                DisconnectingScreen(onRetry = { WithdrawalWorker.enqueue(context) })
+            } else if (session?.role != ProfileRole.ELDER) {
                 RegistrationScreen(
                     role = ProfileRole.ELDER,
                     viewModel = viewModel(
@@ -159,7 +178,7 @@ fun KinSyncApp(container: AppContainer) {
                 )
             } else {
                 FamilyScreen(
-                    viewModel = viewModel(factory = FamilyViewModel.Factory(container.pairingRepository)),
+                    viewModel = viewModel(factory = FamilyViewModel.Factory(container)),
                 )
             }
         }
@@ -203,8 +222,7 @@ fun KinSyncApp(container: AppContainer) {
                     navController.navigate(KinSyncDestinations.ACTIVITY_RECOGNITION)
                 },
                 onRevokeConsent = {
-                    coroutineScope.launch { container.consentManager.revokeConsentAndReset() }
-                    MonitoringService.stop(context)
+                    withdrawConsent()
                     navController.navigate(KinSyncDestinations.CONSENT) {
                         popUpTo(0) { inclusive = true }
                     }

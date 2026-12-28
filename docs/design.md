@@ -43,6 +43,8 @@ com.kinsync.android
 ├── data/                      Room database, migrations + type converters (schemas in app/schemas/)
 ├── pairing/                   Registration and pairing (FR-1): repository, encrypted session store,
 │                              models and name rules
+├── heartbeat/                 Check-in deadline and heartbeat (FR-7.2): deadline rule, sender, state store,
+│                              retry worker, status shown to the elder
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
 ├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing)
 └── ui/                        Compose screens (role selection, onboarding, family and caregiver
@@ -153,6 +155,17 @@ com.kinsync.android
   kept in app-private preferences. `EncryptedSharedPreferences` was not used because Google has
   deprecated it. Every save makes a new key, so a damaged key never blocks registering again; an
   unreadable session counts as "not registered". `DeviceSession.toString` leaves out token and name.
+- **A heartbeat needs a person** (Phase-3 P5, rules in ADR-0007). Only an unlock calls
+  `HeartbeatSender.onActivity`, which reports the first activity of each elder's day. The sender
+  tries at once; if that fails, `HeartbeatWorker` repeats it when there is a network, with pauses of
+  one minute and more. A repeat can never look like new activity:
+  - The deadline is calculated from the time of the unlock, not from the time of sending.
+  - When that deadline has passed, the heartbeat is dropped.
+  - Every attempt has a higher number, stored before sending, so the backend ignores late copies.
+- **Withdrawing consent** ("Stop monitoring", after a question, or "No" on the consent screen) stops
+  collection at once and marks the registration as "withdrawing". `WithdrawalWorker` then deletes the
+  profile at the backend and tries until it works, also after a restart. Until then no heartbeat is
+  sent, no family can be connected, and the elder is told that the family is not disconnected yet.
 - **Every schema change has a real Room migration** (`data/Migrations.kt`), never a
   destructive fallback, so a phone updated in place keeps its history. Exported schemas in
   `app/schemas/` are packaged into the instrumented tests, and `MigrationTest` checks each step.
@@ -193,8 +206,9 @@ pointing at the Hetzner-deployed instance). Override it per-build with
 - `PACKAGE_USAGE_STATS` and battery-optimization exemption are both sensitive, user-visible
   permissions; both onboarding screens explain, in plain language, exactly why they're requested
   before the Settings deep-link is shown (FR-2.2).
-- `UnlockEventReceiver` is registered with `RECEIVER_NOT_EXPORTED` — no other app on the device
-  can trigger it directly.
+- `UnlockEventReceiver` receives only protected broadcasts, which Android lets no other app send. It is
+  registered as exported: with "not exported", AndroidX asks senders for a private permission on
+  Android 12 and older, System UI does not hold it, and every unlock is lost.
 - The monitoring foreground-service notification (`IMPORTANCE_MIN`) is intentionally low-priority
   but never hidden — the elder must always be able to see that monitoring is active (transparency,
   FR-2.5's spirit, even though the full transparency log screen is a later phase).

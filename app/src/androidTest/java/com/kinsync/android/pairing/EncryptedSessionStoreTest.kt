@@ -100,4 +100,31 @@ class EncryptedSessionStoreTest {
             assertNull(EncryptedSessionStore(context).session.value)
         }
     }
+
+    @Test
+    fun withdrawal_isRememberedUntilCleared() = runTest {
+        val store = EncryptedSessionStore(context)
+        store.save(session)
+        store.markWithdrawing()
+
+        val restarted = EncryptedSessionStore(context)
+        assertEquals(true, restarted.isWithdrawing.value)
+        assertEquals(session, restarted.session.value)
+
+        restarted.clear()
+        assertFalse(restarted.isWithdrawing.value)
+        assertFalse(EncryptedSessionStore(context).isWithdrawing.value)
+    }
+
+    @Test
+    fun newRegistration_isNotWithdrawing() = runTest {
+        val store = EncryptedSessionStore(context)
+        store.save(session)
+        store.markWithdrawing()
+
+        store.save(session.copy(token = "newer"))
+
+        assertFalse(store.isWithdrawing.value)
+        assertFalse(EncryptedSessionStore(context).isWithdrawing.value)
+    }
 }

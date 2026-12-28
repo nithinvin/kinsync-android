@@ -8,14 +8,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,6 +84,16 @@ fun DebugEventListContent(
     onAllowActivityRecognition: () -> Unit,
     onRevokeConsent: () -> Unit,
 ) {
+    var isConfirmingStop by rememberSaveable { mutableStateOf(false) }
+    if (isConfirmingStop) {
+        StopMonitoringDialog(
+            onConfirm = {
+                isConfirmingStop = false
+                onRevokeConsent()
+            },
+            onDismiss = { isConfirmingStop = false },
+        )
+    }
     Column(modifier = Modifier
         .fillMaxSize()
         .padding(16.dp)) {
@@ -121,10 +136,26 @@ fun DebugEventListContent(
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onRevokeConsent, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { isConfirmingStop = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.debug_revoke_consent))
         }
     }
+}
+
+/** Stopping also disconnects the family and cannot be undone, so it is asked once more. */
+@Composable
+private fun StopMonitoringDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.stop_dialog_title)) },
+        text = { Text(stringResource(R.string.stop_dialog_body), style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.stop_dialog_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.stop_dialog_cancel)) }
+        },
+    )
 }
 
 @Composable

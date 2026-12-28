@@ -42,11 +42,13 @@ private val CONSENT_SENT_ITEMS = listOf(
 
 /**
  * Plain-language consent (FR-7.1). Shown as the first onboarding step and again after an
- * upgrade that changes what is collected or sent ([isReconsent]). Declining stops all collection (FR-7.3).
+ * upgrade that changes what is collected or sent ([isReconsent]). Declining stops all collection
+ * and disconnects the family (FR-7.3); [isWithdrawalPending] is true until the backend knows.
  */
 @Composable
 fun ConsentScreen(
     isReconsent: Boolean,
+    isWithdrawalPending: Boolean,
     onAgree: () -> Unit,
     onDecline: () -> Unit,
 ) {
@@ -62,6 +64,14 @@ fun ConsentScreen(
         val title = if (isReconsent) R.string.consent_title_updated else R.string.consent_title
         Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
+        if (isWithdrawalPending) {
+            Text(
+                stringResource(R.string.withdrawal_pending),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         if (isReconsent) {
             Text(stringResource(R.string.consent_updated_intro), style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))

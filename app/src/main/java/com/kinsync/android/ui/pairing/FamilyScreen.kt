@@ -29,6 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.kinsync.android.R
+import com.kinsync.android.heartbeat.CheckInStatus
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.PairingLimits
 import java.time.ZoneId
@@ -39,16 +40,18 @@ import java.time.format.FormatStyle
 @Composable
 fun FamilyScreen(viewModel: FamilyViewModel) {
     val state by viewModel.state.collectAsState()
+    val checkInStatus by viewModel.checkInStatus.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() }
     }
-    FamilyContent(state = state, onRequestCode = viewModel::requestCode)
+    FamilyContent(state = state, checkInStatus = checkInStatus, onRequestCode = viewModel::requestCode)
 }
 
 @Composable
 fun FamilyContent(
     state: FamilyUiState,
+    checkInStatus: CheckInStatus?,
     onRequestCode: () -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
@@ -67,6 +70,10 @@ fun FamilyContent(
             failure = state.listFailure,
         )
         Spacer(Modifier.height(16.dp))
+        if (checkInStatus != null) {
+            CheckInCard(checkInStatus, zoneId)
+            Spacer(Modifier.height(16.dp))
+        }
         if (state.justConnected != null) {
             Text(
                 stringResource(R.string.family_just_connected, state.justConnected),

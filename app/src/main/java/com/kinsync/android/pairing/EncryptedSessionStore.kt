@@ -21,7 +21,11 @@ class EncryptedSessionStore(
 
     private val state = MutableStateFlow(read())
 
+    private val withdrawing = MutableStateFlow(prefs.getBoolean(KEY_IS_WITHDRAWING, false) && state.value != null)
+
     override val session: StateFlow<DeviceSession?> = state.asStateFlow()
+
+    override val isWithdrawing: StateFlow<Boolean> = withdrawing.asStateFlow()
 
     override suspend fun save(session: DeviceSession): Unit = withContext(Dispatchers.IO) {
         val json = JSONObject()
@@ -30,13 +34,23 @@ class EncryptedSessionStore(
             .put(FIELD_DISPLAY_NAME, session.displayName)
             .put(FIELD_TOKEN, session.token)
         val encrypted = cipher.encryptWithNewKey(json.toString().toByteArray())
-        prefs.edit().putString(KEY_SESSION, Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit()
+        prefs.edit()
+            .putString(KEY_SESSION, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .remove(KEY_IS_WITHDRAWING)
+            .commit()
+        withdrawing.value = false
         state.value = session
     }
 
+    override suspend fun markWithdrawing(): Unit = withContext(Dispatchers.IO) {
+        prefs.edit().putBoolean(KEY_IS_WITHDRAWING, true).commit()
+        withdrawing.value = true
+    }
+
     override suspend fun clear(): Unit = withContext(Dispatchers.IO) {
-        prefs.edit().remove(KEY_SESSION).commit()
+        prefs.edit().remove(KEY_SESSION).remove(KEY_IS_WITHDRAWING).commit()
         state.value = null
+        withdrawing.value = false
         try {
             cipher.deleteKey()
         } catch (error: GeneralSecurityException) {
@@ -79,6 +93,7 @@ class EncryptedSessionStore(
         const val PREFS_NAME = "kinsync_session"
         const val KEY_ALIAS = "kinsync_session_key"
         const val KEY_SESSION = "session"
+        const val KEY_IS_WITHDRAWING = "is_withdrawing"
         const val FIELD_PROFILE_ID = "profile_id"
         const val FIELD_ROLE = "role"
         const val FIELD_DISPLAY_NAME = "display_name"

@@ -27,6 +27,8 @@ This repo's own docs cover what's specific to the Android client:
   learned every night on the phone and shown on the debug screen (P3).
 - ✅ Two roles and pairing: the elder shows a 6-digit code, up to three caregivers enter it; new
   consent text that names what is sent (P4).
+- 🟡 Heartbeat after the first unlock of the day, with the next check-in deadline; "Stop monitoring"
+  also disconnects the family at the backend (P5).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).

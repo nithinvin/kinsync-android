@@ -66,6 +66,10 @@
     <string name="battery_open_settings">Allow background activity</string>
     <string name="battery_continue">Continue</string>
 
+    <string name="battery_autostart_hint">On this phone, please also turn on \"Autostart\" for KinSync:
+        Settings, Apps, Manage apps, KinSync. Without it KinSync stays off after the phone restarts
+        or runs short of memory.</string>
+
     <string name="summary_title">Your day so far</string>
     <string name="summary_loading">Adding up your day…</string>
     <string name="summary_phone_use_title">Phone use</string>
@@ -121,6 +125,12 @@
     <string name="debug_backend_ok">Backend reachable: %1$s</string>
     <string name="debug_backend_error">Backend unreachable: %1$s</string>
     <string name="debug_revoke_consent">Stop monitoring</string>
+    <string name="stop_dialog_title">Stop KinSync?</string>
+    <string name="stop_dialog_body">KinSync stops noticing your day, and your family is disconnected.
+        What was recorded stays on this phone. To connect your family again, you need a new
+        code.</string>
+    <string name="stop_dialog_confirm">Stop</string>
+    <string name="stop_dialog_cancel">Keep it on</string>
     <string name="usual_day_title">Your usual day</string>
     <string name="usual_day_not_calculated">Not worked out yet. Please come back in a minute.</string>
     <string name="usual_day_learning">KinSync is still learning your usual day: %1$d of %2$d days so
@@ -198,6 +208,17 @@
         ready.</string>
     <string name="family_just_connected">%1$s is now connected to you.</string>
     <string name="family_full">%1$d people are connected, which is the most KinSync allows.</string>
+
+    <string name="check_in_title">What KinSync sent</string>
+    <string name="check_in_learning">Nothing yet. KinSync is still learning your usual day: %1$d of
+        %2$d days so far.</string>
+    <string name="check_in_waiting">Nothing for today yet. KinSync sends a sign the next time you unlock
+        your phone.</string>
+    <string name="check_in_not_delivered">You were active, but KinSync could not send that yet. It
+        keeps trying. Please check the internet connection.</string>
+    <string name="check_in_delivered">You were active: %1$s\nExpected again by: %2$s</string>
+    <string name="withdrawal_pending">KinSync is telling its server to disconnect your family. This
+        needs the internet. Until it is done, your family could still get a message about you.</string>
 
     <string name="caregiver_title">People you look after</string>
     <string name="caregiver_connected_title">Connected to you</string>

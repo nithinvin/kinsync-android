@@ -14,6 +14,8 @@ import com.kinsync.android.KinSyncApplication
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.ActivityTransitionRegistrar
 import com.kinsync.android.baseline.BaselineWorker
+import com.kinsync.android.heartbeat.HeartbeatOutcome
+import com.kinsync.android.heartbeat.HeartbeatWorker
 import com.kinsync.android.movement.MovementEvent
 import com.kinsync.android.movement.MovementEventDao
 import com.kinsync.android.movement.SignificantMotionDetector
@@ -60,6 +62,9 @@ class MonitoringService : Service() {
         AppUsageCollectionWorker.schedule(this)
         BaselineWorker.schedule(this)
         ActivityTransitionRegistrar(this).registerIfPermitted()
+        if (container.heartbeatStore.state.value.pendingActivityEpochMillis != null) {
+            HeartbeatWorker.enqueue(this)
+        }
         return START_STICKY
     }
 
@@ -76,13 +81,18 @@ class MonitoringService : Service() {
         super.onDestroy()
     }
 
+    /**
+     * All three actions are protected: only Android itself may send them, so "exported" lets no
+     * other app in. "Not exported" would lose every unlock on Android 12 and older, where the
+     * unlock is sent by System UI, which does not hold the permission that AndroidX then asks for.
+     */
     private fun registerReceiverIfNeeded() {
         if (isReceiverRegistered) return
         ContextCompat.registerReceiver(
             this,
             receiver,
             UnlockEventReceiver.intentFilter(),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         isReceiverRegistered = true
     }
@@ -107,6 +117,16 @@ class MonitoringService : Service() {
     private fun recordEvent(eventType: UnlockEventType, timestampEpochMillis: Long) {
         serviceScope.launch {
             dao.insert(UnlockEvent(eventType = eventType, timestampEpochMillis = timestampEpochMillis))
+            // Only an unlock is a sign of a person; the screen also turns on by itself (ADR-0007).
+            if (eventType == UnlockEventType.USER_PRESENT) {
+                reportActivity(timestampEpochMillis)
+            }
+        }
+    }
+
+    private suspend fun reportActivity(timestampEpochMillis: Long) {
+        if (container.heartbeatSender.onActivity(timestampEpochMillis) == HeartbeatOutcome.RETRY_LATER) {
+            HeartbeatWorker.enqueue(this)
         }
     }
 
@@ -139,6 +159,7 @@ class MonitoringService : Service() {
         fun stop(context: Context) {
             AppUsageCollectionWorker.cancel(context)
             BaselineWorker.cancel(context)
+            HeartbeatWorker.cancel(context)
             ActivityTransitionRegistrar(context).unregister()
             context.stopService(Intent(context, MonitoringService::class.java))
         }

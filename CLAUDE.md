@@ -71,13 +71,14 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 
 - `KinSyncApplication.kt`, `AppContainer.kt` — manual DI (`DefaultAppContainer`); no Hilt (ADR-0004)
 - `MainActivity.kt` — single Activity hosting Compose
-- `collector/` — `UnlockEventReceiver` (dynamic, `RECEIVER_NOT_EXPORTED`), `MonitoringService`
+- `collector/` — `UnlockEventReceiver` (dynamic; receives only protected system broadcasts), `MonitoringService`
   (foreground, `specialUse`), `BootCompletedReceiver`, Room entity/DAO
 - `consent/` — consent + onboarding state
 - `data/` — Room `AppDatabase`, converters
 - `permissions/` — usage-access and battery-optimization helpers
 - `network/` — `BackendConfig` (HTTPS-only validation), `HealthApiClient`, `KinSyncApiClient` (OkHttp)
 - `pairing/` — registration, pairing, device token encrypted with an Android Keystore key
+- `heartbeat/` — check-in deadline, sender (real activity only), retry worker, status for the elder
 - `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, debug event list, theme (large-text M3), navigation
 
 `minSdk` 26, `targetSdk`/`compileSdk` 35. Details: [docs/design.md](docs/design.md).

@@ -1,5 +1,7 @@
 package com.kinsync.android.ui.pairing
 
+import com.kinsync.android.heartbeat.CheckInStatus
+import com.kinsync.android.heartbeat.HeartbeatState
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.KinSyncApiClient
 import com.kinsync.android.pairing.DeviceSession
@@ -11,6 +13,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -63,7 +66,12 @@ class PairingViewModelsTest {
 
     private fun answerCode() = answer(201, """{"code":"042917","expires_at":"2027-01-20T03:25:00Z"}""")
 
-    private fun familyViewModel() = FamilyViewModel(repository(ProfileRole.ELDER), now = { now })
+    private fun familyViewModel() = FamilyViewModel(
+        repository = repository(ProfileRole.ELDER),
+        baseline = flowOf(null),
+        heartbeat = flowOf(HeartbeatState()),
+        now = { now },
+    )
 
     private fun FamilyViewModel.requestCodeAndWait() = runBlocking {
         requestCode()
@@ -126,6 +134,13 @@ class PairingViewModelsTest {
         viewModel.requestCode()
 
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `check-in status is learning without a baseline`() = runBlocking {
+        val status = withTimeout(TIMEOUT_MILLIS) { familyViewModel().checkInStatus.first { it != null } }
+
+        assertEquals(CheckInStatus.Learning(0), status)
     }
 
     @Test

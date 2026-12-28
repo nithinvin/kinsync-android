@@ -23,7 +23,7 @@ class ConsentScreenTest {
 
     @Test
     fun firstConsent_showsTitleEverySignalAndEverythingSent() {
-        composeRule.setContent { ConsentScreen(isReconsent = false, onAgree = {}, onDecline = {}) }
+        composeRule.setContent { ConsentScreen(isReconsent = false, isWithdrawalPending = false, onAgree = {}, onDecline = {}) }
 
         composeRule.onNodeWithText(text(R.string.consent_title)).assertIsDisplayed()
         listOf(
@@ -43,7 +43,7 @@ class ConsentScreenTest {
 
     @Test
     fun reconsent_showsUpdatedTitleAndIntro() {
-        composeRule.setContent { ConsentScreen(isReconsent = true, onAgree = {}, onDecline = {}) }
+        composeRule.setContent { ConsentScreen(isReconsent = true, isWithdrawalPending = false, onAgree = {}, onDecline = {}) }
 
         composeRule.onNodeWithText(text(R.string.consent_title_updated)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.consent_updated_intro)).assertIsDisplayed()
@@ -54,7 +54,7 @@ class ConsentScreenTest {
         var agreed = 0
         var declined = 0
         composeRule.setContent {
-            ConsentScreen(isReconsent = false, onAgree = { agreed++ }, onDecline = { declined++ })
+            ConsentScreen(isReconsent = false, isWithdrawalPending = false, onAgree = { agreed++ }, onDecline = { declined++ })
         }
 
         composeRule.onNodeWithText(text(R.string.consent_agree)).performScrollTo().performClick()
@@ -67,12 +67,21 @@ class ConsentScreenTest {
     fun decline_callsOnDeclineAndShowsMonitoringOff() {
         var declined = 0
         composeRule.setContent {
-            ConsentScreen(isReconsent = true, onAgree = {}, onDecline = { declined++ })
+            ConsentScreen(isReconsent = true, isWithdrawalPending = false, onAgree = {}, onDecline = { declined++ })
         }
 
         composeRule.onNodeWithText(text(R.string.consent_decline)).performScrollTo().performClick()
 
         assertEquals(1, declined)
         composeRule.onNodeWithText(text(R.string.consent_declined_message)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun pendingWithdrawal_isExplained() {
+        composeRule.setContent {
+            ConsentScreen(isReconsent = false, isWithdrawalPending = true, onAgree = {}, onDecline = {})
+        }
+
+        composeRule.onNodeWithText(text(R.string.withdrawal_pending)).performScrollTo().assertIsDisplayed()
     }
 }

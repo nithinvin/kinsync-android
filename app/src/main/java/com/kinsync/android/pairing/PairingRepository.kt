@@ -4,6 +4,7 @@ import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
 import com.kinsync.android.network.KinSyncApiClient
 import java.security.GeneralSecurityException
+import java.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
 /** Registers this phone and links it to other people (FR-1). */
@@ -13,6 +14,9 @@ class PairingRepository(
 ) {
     /** This phone's registration; null until [register] succeeded. */
     val session: StateFlow<DeviceSession?> = sessionStore.session
+
+    /** True from [startWithdrawal] until the backend has confirmed it. */
+    val isWithdrawing: StateFlow<Boolean> = sessionStore.isWithdrawing
 
     /** Creates a profile for this phone and keeps its token. */
     suspend fun register(role: ProfileRole, displayName: String): ApiResult<Unit> =
@@ -32,6 +36,30 @@ class PairingRepository(
         withToken { token -> apiClient.redeemPairingCode(token, code) }
 
     suspend fun listPairings(): ApiResult<List<LinkedPerson>> = withToken(apiClient::listPairings)
+
+    suspend fun sendHeartbeat(sequence: Long, nextDeadline: Instant): ApiResult<Unit> =
+        withToken { token -> apiClient.sendHeartbeat(token, sequence, nextDeadline) }
+
+    /**
+     * Remembers that this phone's profile has to be deleted; [withdraw] then does it. Returns false
+     * if the phone is not registered, so that there is nothing to delete.
+     */
+    suspend fun startWithdrawal(): Boolean {
+        if (session.value == null) return false
+        sessionStore.markWithdrawing()
+        return true
+    }
+
+    /** Deletes this phone's profile at the backend and then its registration here. */
+    suspend fun withdraw(): ApiResult<Unit> {
+        val result = withToken(apiClient::deleteProfile)
+        // A refused token means that the profile is already gone (api-contract.md §4).
+        val isGone = result is ApiResult.Success ||
+            (result is ApiResult.Failure && result.reason == ApiFailure.Unauthorized)
+        if (!isGone) return result
+        sessionStore.clear()
+        return ApiResult.Success(Unit)
+    }
 
     /**
      * Runs a call with this phone's token. If the backend no longer knows the token, the

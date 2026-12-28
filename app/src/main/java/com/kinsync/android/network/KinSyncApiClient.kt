@@ -20,8 +20,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Registration and pairing calls of kinsync-api (kinsync-docs `design/api-contract.md` §4). Sends
- * a role, a name and pairing codes, never activity data (NFR-1), and logs nothing. As with
+ * Registration, pairing and heartbeat calls of kinsync-api (kinsync-docs `design/api-contract.md` §4). Sends
+ * a role, a name, pairing codes and the next check-in deadline, never activity data (NFR-1), and
+ * logs nothing. As with
  * [HealthApiClient], the caller must pass an `https://` [baseUrl].
  */
 class KinSyncApiClient(
@@ -72,6 +73,18 @@ class KinSyncApiClient(
             }
         }
 
+    /** Reports activity: the backend expects the next sign of it by [nextDeadline] (FR-7.2). */
+    suspend fun sendHeartbeat(token: String, sequence: Long, nextDeadline: Instant): ApiResult<Unit> {
+        val body = JSONObject()
+            .put("sequence", sequence)
+            .put("next_deadline_at", nextDeadline.toString())
+        return executeWithoutAnswer(post("/heartbeat", body).authorizedWith(token))
+    }
+
+    /** Deletes the caller's profile and everything linked to it (FR-7.3). */
+    suspend fun deleteProfile(token: String): ApiResult<Unit> =
+        executeWithoutAnswer(Request.Builder().url("$baseUrl/devices/me").delete().authorizedWith(token))
+
     private fun post(path: String, body: JSONObject?): Request.Builder {
         val requestBody: RequestBody = body?.toString()?.toRequestBody(JSON) ?: ByteArray(0).toRequestBody()
         return Request.Builder().url("$baseUrl$path").post(requestBody)
@@ -81,11 +94,16 @@ class KinSyncApiClient(
         header("Authorization", "Bearer $token")
 
     private suspend fun <T> execute(request: Request.Builder, parse: (JSONObject) -> T): ApiResult<T> =
+        executeRaw(request) { body -> parse(JSONObject(body)) }
+
+    private suspend fun executeWithoutAnswer(request: Request.Builder): ApiResult<Unit> = executeRaw(request) { }
+
+    private suspend fun <T> executeRaw(request: Request.Builder, parse: (String) -> T): ApiResult<T> =
         withContext(Dispatchers.IO) {
             try {
                 httpClient.newCall(request.build()).execute().use { response ->
                     if (response.isSuccessful) {
-                        ApiResult.Success(parse(JSONObject(response.body?.string().orEmpty())))
+                        ApiResult.Success(parse(response.body?.string().orEmpty()))
                     } else {
                         ApiResult.Failure(failureFor(response))
                     }

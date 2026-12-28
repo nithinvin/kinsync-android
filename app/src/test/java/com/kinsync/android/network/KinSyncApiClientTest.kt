@@ -172,4 +172,20 @@ class KinSyncApiClientTest {
 
         assertEquals(ApiResult.Failure(ApiFailure.Unreachable), client.listPairings("secret"))
     }
+
+    @Test
+    fun `sendHeartbeat sends only number and deadline and needs no answer body`() = runTest {
+        answer(204)
+
+        val result = client.sendHeartbeat("secret", 17, Instant.parse("2027-01-21T03:15:00Z"))
+
+        assertEquals(ApiResult.Success(Unit), result)
+        val request = server.takeRequest()
+        assertEquals("POST /heartbeat HTTP/1.1", request.requestLine)
+        assertEquals("Bearer secret", request.getHeader("Authorization"))
+        val body = JSONObject(request.body.readUtf8())
+        assertEquals(setOf("sequence", "next_deadline_at"), body.keySet())
+        assertEquals(17, body.getInt("sequence"))
+        assertEquals("2027-01-21T03:15:00Z", body.getString("next_deadline_at"))
+    }
 }
