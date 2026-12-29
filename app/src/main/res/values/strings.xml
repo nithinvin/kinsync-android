@@ -13,8 +13,8 @@
 
     <string name="consent_title">Before we start</string>
     <string name="consent_title_updated">KinSync has changed</string>
-    <string name="consent_updated_intro">KinSync can now connect to your family, so what it sends
-        has changed. Please read this and agree again to keep KinSync running.</string>
+    <string name="consent_updated_intro">KinSync now also notices when your phone is charging.
+        Please read what KinSync notices and sends, and agree again to keep it running.</string>
     <string name="consent_intro">KinSync quietly checks that your day looks normal for you. To
         do that, it notices:</string>
     <string name="consent_signal_unlocks">When you unlock your phone and when the screen turns
@@ -24,6 +24,7 @@
         location)</string>
     <string name="consent_signal_activity">Whether you are still, walking or in a
         vehicle</string>
+    <string name="consent_signal_charging">When you start and stop charging your phone</string>
     <string name="consent_privacy">All of this stays on this phone, and you can see it in the
         app. KinSync never reads what you type, never listens, and never tracks where you go.</string>
     <string name="consent_sent_intro">Nothing is sent until you connect your family. After that,
@@ -119,6 +120,9 @@
         <item quantity="other">%1$d times, last at %2$s</item>
     </plurals>
 
+    <string name="charging_started">Started charging</string>
+    <string name="charging_stopped">Stopped charging</string>
+
     <string name="debug_title">What KinSync has seen</string>
     <string name="debug_empty">No events yet. Unlock your phone to see one appear here.</string>
     <string name="debug_backend_checking">Checking backend…</string>
@@ -165,6 +169,9 @@
     <string name="activity_still">being still</string>
     <string name="activity_walking">walking</string>
     <string name="activity_in_vehicle">travelling in a vehicle</string>
+    <string name="debug_charging_title">Charging</string>
+    <string name="debug_charging_not_yet">No charging noticed yet. It will show here the next time you
+        charge your phone.</string>
     <string name="debug_unlock_events_title">Unlock and screen events</string>
     <string name="duration_hours_minutes">%1$d h %2$02d min</string>
     <string name="duration_minutes">%1$d min</string>

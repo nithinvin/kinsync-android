@@ -30,10 +30,12 @@ import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.CurrentActivityStatus
 import com.kinsync.android.activityrecognition.TransitionKind
 import com.kinsync.android.baseline.Baseline
+import com.kinsync.android.charging.ChargingEvent
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.network.HealthCheckResult
 import com.kinsync.android.ui.common.AppUsageRow
+import com.kinsync.android.ui.common.chargingText
 import com.kinsync.android.ui.common.rememberActivityRecognitionGranted
 import com.kinsync.android.ui.common.usageDurationText
 import java.text.SimpleDateFormat
@@ -51,6 +53,7 @@ fun DebugEventListScreen(
     val appUsage by viewModel.appUsageToday.collectAsState()
     val lastMoved by viewModel.lastMoved.collectAsState()
     val recentActivity by viewModel.recentActivityTransitions.collectAsState()
+    val recentCharging by viewModel.recentCharging.collectAsState()
     val baseline by viewModel.baseline.collectAsState()
     val health by viewModel.healthStatus.collectAsState()
 
@@ -64,6 +67,7 @@ fun DebugEventListScreen(
         lastMoved = lastMoved,
         activityStatus = CurrentActivityStatus.of(isActivityRecognitionGranted, recentActivity.firstOrNull()),
         recentActivity = recentActivity,
+        recentCharging = recentCharging,
         events = events,
         onAllowActivityRecognition = onAllowActivityRecognition,
         onRevokeConsent = onRevokeConsent,
@@ -80,6 +84,7 @@ fun DebugEventListContent(
     lastMoved: LastMovedStatus,
     activityStatus: CurrentActivityStatus,
     recentActivity: List<ActivityTransitionRecord>,
+    recentCharging: List<ChargingEvent>,
     events: List<UnlockEvent>,
     onAllowActivityRecognition: () -> Unit,
     onRevokeConsent: () -> Unit,
@@ -117,6 +122,12 @@ fun DebugEventListContent(
                 }
             } else {
                 items(recentActivity, key = { "activity_${it.id}" }) { record -> ActivityTransitionRow(record) }
+            }
+            item(key = "charging_title") { SectionTitle(stringResource(R.string.debug_charging_title)) }
+            if (recentCharging.isEmpty()) {
+                item(key = "charging_empty") { SectionMessage(stringResource(R.string.debug_charging_not_yet)) }
+            } else {
+                items(recentCharging, key = { "charging_${it.id}" }) { event -> ChargingEventRow(event) }
             }
             item(key = "app_usage_title") { SectionTitle(stringResource(R.string.debug_app_usage_title)) }
             when {
@@ -236,6 +247,15 @@ private fun ActivityTransitionRow(record: ActivityTransitionRecord) {
     ListItem(
         headlineContent = { Text(headline) },
         supportingContent = { Text(formatter.format(Date(record.timestampEpochMillis))) },
+    )
+}
+
+@Composable
+private fun ChargingEventRow(event: ChargingEvent) {
+    val formatter = remember { SimpleDateFormat(DATE_TIME_PATTERN, Locale.getDefault()) }
+    ListItem(
+        headlineContent = { Text(chargingText(event.eventType)) },
+        supportingContent = { Text(formatter.format(Date(event.timestampEpochMillis))) },
     )
 }
 

@@ -34,6 +34,7 @@ com.kinsync.android
 ├── movement/                  "Last moved": significant-motion trigger, Room entity + DAO (FR-2.7)
 ├── activityrecognition/       Still / walking / in vehicle: Play services transition request,
 │                              receiver, mapper, Room entity + DAO (FR-2.3)
+├── charging/                  Charging started / stopped: receiver, Room entity + DAO (FR-2.8)
 ├── summary/                   Daily summary logic in plain Kotlin: unlocks, screen time, top apps,
 │                              time per activity; home-screen app lookup (FR-2.5 precursor)
 ├── timeline/                  "My day" logic in plain Kotlin: phone sessions, activity periods,
@@ -93,6 +94,9 @@ com.kinsync.android
   (activity, kind, time), so a repeated delivery is stored once. The `ACTIVITY_RECOGNITION`
   runtime permission (Android 10+) is asked for on its own screen with a plain-language reason;
   the elder can say "Not now", and the debug screen then offers to allow it later.
+- **Charging** (Phase-3) stores only when it started and stopped, not the battery level or the kind of
+  charger. `MonitoringService` registers `ChargingEventReceiver`, and events are recorded only while
+  `ConsentState.canCollect` is true. It is never reported as activity: power can come back without a person.
 - **"Your day so far" is the main screen** (Phase-2 M5). It shows the first unlock and the
   number of unlocks (`USER_PRESENT` only; the screen also turns on for notifications), screen
   time, the three most used apps, when the phone last moved, and the time spent still, walking

@@ -73,6 +73,7 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 - `MainActivity.kt` — single Activity hosting Compose
 - `collector/` — `UnlockEventReceiver` (dynamic; receives only protected system broadcasts), `MonitoringService`
   (foreground, `specialUse`), `BootCompletedReceiver`, Room entity/DAO
+- `charging/` — charging start/stop times; never a sign of activity
 - `consent/` — consent + onboarding state
 - `data/` — Room `AppDatabase`, converters
 - `permissions/` — usage-access and battery-optimization helpers

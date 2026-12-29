@@ -3,6 +3,7 @@ package com.kinsync.android.data
 import androidx.room.TypeConverter
 import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.TransitionKind
+import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.collector.UnlockEventType
 import java.time.LocalDate
 
@@ -24,6 +25,12 @@ class Converters {
 
     @TypeConverter
     fun toTransitionKind(value: String): TransitionKind = TransitionKind.valueOf(value)
+
+    @TypeConverter
+    fun fromChargingEventType(value: ChargingEventType): String = value.name
+
+    @TypeConverter
+    fun toChargingEventType(value: String): ChargingEventType = ChargingEventType.valueOf(value)
 
     /** Hours are stored as text, for example "5,6,7". */
     @TypeConverter

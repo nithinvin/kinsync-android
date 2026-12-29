@@ -2,9 +2,12 @@ package com.kinsync.android.ui.debug
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
@@ -13,6 +16,8 @@ import com.kinsync.android.activityrecognition.CurrentActivityStatus
 import com.kinsync.android.activityrecognition.TransitionKind
 import com.kinsync.android.baseline.Baseline
 import com.kinsync.android.baseline.UsualDay
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.ui.common.AppUsageRow
 import org.junit.Assert.assertEquals
@@ -37,6 +42,7 @@ class DebugEventListContentTest {
         lastMoved: LastMovedStatus = LastMovedStatus.NotYet,
         activityStatus: CurrentActivityStatus = CurrentActivityStatus.NotYet,
         recentActivity: List<ActivityTransitionRecord> = emptyList(),
+        recentCharging: List<ChargingEvent> = emptyList(),
         onAllowActivityRecognition: () -> Unit = {},
     ) {
         composeRule.setContent {
@@ -48,6 +54,7 @@ class DebugEventListContentTest {
                 lastMoved = lastMoved,
                 activityStatus = activityStatus,
                 recentActivity = recentActivity,
+                recentCharging = recentCharging,
                 events = emptyList(),
                 onAllowActivityRecognition = onAllowActivityRecognition,
                 onRevokeConsent = { stopClicks++ },
@@ -174,5 +181,21 @@ class DebugEventListContentTest {
         composeRule.onNodeWithText(text(R.string.stop_dialog_confirm)).performClick()
         assertEquals(1, stopClicks)
         composeRule.onNodeWithText(text(R.string.stop_dialog_body)).assertDoesNotExist()
+    }
+
+    @Test
+    fun charging_showsTheLatestEvents() {
+        show(recentCharging = listOf(ChargingEvent(1, ChargingEventType.STOPPED, 1_791_536_340_000L)))
+
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.charging_stopped)))
+        composeRule.onNodeWithText(text(R.string.charging_stopped)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noChargingYet_isExplained() {
+        show()
+
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.debug_charging_not_yet)))
+        composeRule.onNodeWithText(text(R.string.debug_charging_not_yet)).assertIsDisplayed()
     }
 }

@@ -42,6 +42,7 @@ import com.kinsync.android.timeline.DayTimeline
 import com.kinsync.android.timeline.MovementBurst
 import com.kinsync.android.timeline.PhoneSession
 import com.kinsync.android.timeline.TimelineEntry
+import com.kinsync.android.ui.common.chargingText
 import com.kinsync.android.ui.common.usageDurationText
 import java.time.Instant
 import java.time.LocalDate
@@ -273,6 +274,10 @@ private fun TimelineRow(entry: TimelineEntry, state: TimelineUiState, isToday: B
                 is TimelineEntry.Phone -> PhoneSessionText(entry.session, state.appLabels, isToday, zoneId)
                 is TimelineEntry.Activity -> ActivityPeriodText(entry.period, isToday, zoneId)
                 is TimelineEntry.Moved -> MovementText(entry.burst, zoneId)
+                is TimelineEntry.Charging -> Text(
+                    chargingText(entry.event.eventType),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
         }
     }

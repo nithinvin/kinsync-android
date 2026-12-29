@@ -3,6 +3,8 @@ package com.kinsync.android.timeline
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.TransitionKind
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventType
 import com.kinsync.android.usage.AppUsageInterval
@@ -23,6 +25,7 @@ class DayTimelineTest {
         stateBefore: ActivityTransitionRecord? = null,
         transitions: List<ActivityTransitionRecord> = emptyList(),
         movements: List<Long> = emptyList(),
+        charging: List<ChargingEvent> = emptyList(),
     ) = DayTimeline.of(
         dayStartEpochMillis = dayStart,
         dayEndEpochMillis = dayEnd,
@@ -33,6 +36,7 @@ class DayTimelineTest {
         activityStateBefore = stateBefore,
         activityTransitions = transitions,
         movementTimestamps = movements,
+        chargingEvents = charging,
     )
 
     @Test
@@ -102,5 +106,17 @@ class DayTimelineTest {
     fun nothingRecorded_isEmpty() {
         assertTrue(timeline().isEmpty)
         assertTrue(timeline().entries.isEmpty())
+    }
+
+    @Test
+    fun charging_isListedInTimeOrder() {
+        val started = ChargingEvent(eventType = ChargingEventType.STARTED, timestampEpochMillis = 2_000)
+        val stopped = ChargingEvent(eventType = ChargingEventType.STOPPED, timestampEpochMillis = 4_000)
+
+        val result = timeline(movements = listOf(3_000L), charging = listOf(started, stopped))
+
+        assertEquals(listOf(2_000L, 3_000L, 4_000L), result.entries.map { it.startEpochMillis })
+        assertEquals(TimelineEntry.Charging(started), result.entries.first())
+        assertTrue(!timeline(charging = listOf(started)).isEmpty)
     }
 }

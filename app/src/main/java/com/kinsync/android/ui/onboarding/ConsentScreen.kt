@@ -31,6 +31,7 @@ private val CONSENT_SIGNALS = listOf(
     R.string.consent_signal_app_usage,
     R.string.consent_signal_last_moved,
     R.string.consent_signal_activity,
+    R.string.consent_signal_charging,
 )
 
 /** What is sent to the backend (FR-7.2); keep in step with CURRENT_CONSENT_VERSION. */

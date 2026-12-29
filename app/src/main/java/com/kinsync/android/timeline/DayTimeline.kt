@@ -1,6 +1,7 @@
 package com.kinsync.android.timeline
 
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
+import com.kinsync.android.charging.ChargingEvent
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.usage.AppUsageInterval
 
@@ -22,6 +23,11 @@ sealed interface TimelineEntry {
         override val startEpochMillis: Long
             get() = burst.firstEpochMillis
     }
+
+    data class Charging(val event: ChargingEvent) : TimelineEntry {
+        override val startEpochMillis: Long
+            get() = event.timestampEpochMillis
+    }
 }
 
 /** Everything recorded in one day, on one 24-hour timeline (FR-2.5). */
@@ -33,21 +39,23 @@ data class DayTimeline(
     val sessions: List<PhoneSession>,
     val activityPeriods: List<ActivityPeriod>,
     val movements: List<MovementBurst>,
+    val chargingEvents: List<ChargingEvent>,
 ) {
     /**
-     * All sessions, activity periods and movements in time order. When two start at the same
-     * time, the activity comes first, then the phone, then the movement.
+     * Everything in time order. When two start at the same time, the activity comes first, then the
+     * phone, then the movement, then charging.
      */
     val entries: List<TimelineEntry> by lazy {
         val all = activityPeriods.map { TimelineEntry.Activity(it) } +
             sessions.map { TimelineEntry.Phone(it) } +
-            movements.map { TimelineEntry.Moved(it) }
+            movements.map { TimelineEntry.Moved(it) } +
+            chargingEvents.map { TimelineEntry.Charging(it) }
         // sortedBy is stable, so the order above breaks ties.
         all.sortedBy { it.startEpochMillis }
     }
 
     val isEmpty: Boolean
-        get() = sessions.isEmpty() && activityPeriods.isEmpty() && movements.isEmpty()
+        get() = sessions.isEmpty() && activityPeriods.isEmpty() && movements.isEmpty() && chargingEvents.isEmpty()
 
     companion object {
         /**
@@ -65,6 +73,7 @@ data class DayTimeline(
             activityStateBefore: ActivityTransitionRecord?,
             activityTransitions: List<ActivityTransitionRecord>,
             movementTimestamps: List<Long>,
+            chargingEvents: List<ChargingEvent>,
         ): DayTimeline {
             val countUntil = minOf(dayEndEpochMillis, nowEpochMillis)
             val appIntervals = appUsageIntervals.filter { it.packageName !in homeScreenPackages }
@@ -80,6 +89,7 @@ data class DayTimeline(
                     toEpochMillis = countUntil,
                 ),
                 movements = MovementBursts.within(movementTimestamps, dayStartEpochMillis, countUntil),
+                chargingEvents = chargingEvents,
             )
         }
     }

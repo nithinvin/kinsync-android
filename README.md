@@ -35,6 +35,7 @@ This repo's own docs cover what's specific to the Android client:
   them as resolved for the whole family (P7).
 - 🟡 Vacation mode: for up to 14 days the elder is asked only after 24 hours without activity, and those
   days do not change the usual day (P8).
+- 🟡 Charging: when charging starts and stops, on the phone only; new consent text (version 4).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).

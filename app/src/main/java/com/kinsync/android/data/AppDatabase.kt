@@ -9,6 +9,8 @@ import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.ActivityTransitionRecordDao
 import com.kinsync.android.baseline.Baseline
 import com.kinsync.android.baseline.BaselineDao
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventDao
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.movement.MovementEvent
@@ -26,8 +28,9 @@ import com.kinsync.android.vacation.VacationPeriod
         ActivityTransitionRecord::class,
         Baseline::class,
         VacationPeriod::class,
+        ChargingEvent::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -43,6 +46,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun baselineDao(): BaselineDao
 
     abstract fun vacationDao(): VacationDao
+
+    abstract fun chargingEventDao(): ChargingEventDao
 
     companion object {
         private const val DATABASE_NAME = "kinsync.db"

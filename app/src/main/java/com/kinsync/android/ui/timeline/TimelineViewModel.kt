@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.kinsync.android.AppContainer
 import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.ActivityTransitionRecordDao
+import com.kinsync.android.charging.ChargingEventDao
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.movement.MovementEvent
@@ -49,6 +50,7 @@ class TimelineViewModel(
     private val appUsageDao: AppUsageIntervalDao,
     private val movementDao: MovementEventDao,
     private val activityTransitionDao: ActivityTransitionRecordDao,
+    private val chargingDao: ChargingEventDao,
     private val appLabelResolver: AppLabelResolver,
     private val homeScreenPackages: Set<String>,
     private val zoneId: ZoneId = ZoneId.systemDefault(),
@@ -98,7 +100,7 @@ class TimelineViewModel(
         ) { unlockEvents, intervals, movements, stateBefore, transitions ->
             StoredDay(unlockEvents, intervals, movements, stateBefore, transitions)
         }
-        return combine(stored, ticks) { storedDay, nowEpochMillis ->
+        return combine(stored, chargingDao.observeBetween(dayStart, dayEnd), ticks) { storedDay, chargingEvents, nowEpochMillis ->
             val timeline = DayTimeline.of(
                 dayStartEpochMillis = dayStart,
                 dayEndEpochMillis = dayEnd,
@@ -109,6 +111,7 @@ class TimelineViewModel(
                 activityStateBefore = storedDay.activityStateBefore,
                 activityTransitions = storedDay.activityTransitions,
                 movementTimestamps = storedDay.movements.map { it.timestampEpochMillis },
+                chargingEvents = chargingEvents,
             )
             val packages = timeline.sessions.flatMap { session -> session.apps.map { it.packageName } }.toSet()
             TimelineUiState(
@@ -147,6 +150,7 @@ class TimelineViewModel(
                 appUsageDao = container.database.appUsageIntervalDao(),
                 movementDao = container.database.movementEventDao(),
                 activityTransitionDao = container.database.activityTransitionRecordDao(),
+                chargingDao = container.database.chargingEventDao(),
                 appLabelResolver = PackageManagerAppLabelResolver(appContext),
                 homeScreenPackages = HomeScreenApps.packages(appContext),
             ) as T

@@ -39,6 +39,14 @@ class ConsentStateTest {
     }
 
     @Test
+    fun agreedBeforeChargingWasAdded_needsReconsent() {
+        val state = ConsentState(hasConsented = true, onboardingComplete = true, consentedVersion = 3)
+
+        assertTrue(state.needsReconsent)
+        assertFalse(state.canCollect)
+    }
+
+    @Test
     fun agreedButOnboardingNotFinished_doesNotNeedReconsent() {
         val state = ConsentState(
             hasConsented = true,

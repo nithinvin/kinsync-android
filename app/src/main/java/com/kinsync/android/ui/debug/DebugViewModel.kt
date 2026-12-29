@@ -9,6 +9,8 @@ import com.kinsync.android.activityrecognition.ActivityTransitionRecord
 import com.kinsync.android.activityrecognition.ActivityTransitionRecordDao
 import com.kinsync.android.baseline.Baseline
 import com.kinsync.android.baseline.BaselineDao
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventDao
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.network.HealthApiClient
@@ -40,6 +42,7 @@ class DebugViewModel(
     movementDao: MovementEventDao,
     activityTransitionDao: ActivityTransitionRecordDao,
     baselineDao: BaselineDao,
+    chargingDao: ChargingEventDao,
     private val healthApiClient: HealthApiClient,
     appLabelResolver: AppLabelResolver,
     /** Whether usage access is granted; read once when the screen opens. */
@@ -83,6 +86,10 @@ class DebugViewModel(
     val baseline: StateFlow<Baseline?> = baselineDao.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+    /** The newest charging events, newest first. */
+    val recentCharging: StateFlow<List<ChargingEvent>> = chargingDao.observeRecent(RECENT_CHARGING_EVENTS)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
     private val _healthStatus = MutableStateFlow<HealthCheckResult?>(null)
     val healthStatus: StateFlow<HealthCheckResult?> = _healthStatus.asStateFlow()
 
@@ -95,6 +102,7 @@ class DebugViewModel(
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val RECENT_ACTIVITY_TRANSITIONS = 10
+        const val RECENT_CHARGING_EVENTS = 10
     }
 
     class Factory(
@@ -112,6 +120,7 @@ class DebugViewModel(
                 movementDao = container.database.movementEventDao(),
                 activityTransitionDao = container.database.activityTransitionRecordDao(),
                 baselineDao = container.database.baselineDao(),
+                chargingDao = container.database.chargingEventDao(),
                 healthApiClient = container.healthApiClient,
                 appLabelResolver = PackageManagerAppLabelResolver(appContext),
                 isUsageAccessGranted = UsageAccessPermission.isGranted(appContext),

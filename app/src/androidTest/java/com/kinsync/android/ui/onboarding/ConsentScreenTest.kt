@@ -31,6 +31,7 @@ class ConsentScreenTest {
             R.string.consent_signal_app_usage,
             R.string.consent_signal_last_moved,
             R.string.consent_signal_activity,
+            R.string.consent_signal_charging,
             R.string.consent_sent_intro,
             R.string.consent_sent_name,
             R.string.consent_sent_last_active,

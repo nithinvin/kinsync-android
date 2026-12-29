@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.CoarseActivity
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.timeline.ActivityPeriod
 import com.kinsync.android.timeline.DayTimeline
 import com.kinsync.android.timeline.MovementBurst
@@ -68,6 +70,7 @@ class TimelineContentTest {
             ActivityPeriod(CoarseActivity.STILL, at(9, 10), at(10, 0), isOpen = true),
         ),
         movements = listOf(MovementBurst(at(8, 59), at(9, 5), count = 4)),
+        chargingEvents = listOf(ChargingEvent(1, ChargingEventType.STARTED, at(9, 40))),
     )
 
     private fun state(timeline: DayTimeline = typicalDay) = TimelineUiState(
@@ -143,7 +146,7 @@ class TimelineContentTest {
 
     @Test
     fun emptyDay_saysNothingWasRecorded() {
-        show(state(typicalDay.copy(sessions = emptyList(), activityPeriods = emptyList(), movements = emptyList())))
+        show(state(typicalDay.copy(sessions = emptyList(), activityPeriods = emptyList(), movements = emptyList(), chargingEvents = emptyList())))
 
         composeRule.onNodeWithText(text(R.string.timeline_empty)).assertIsDisplayed()
     }
@@ -153,5 +156,13 @@ class TimelineContentTest {
         show(state = null)
 
         composeRule.onNodeWithText(text(R.string.timeline_loading)).assertIsDisplayed()
+    }
+
+    @Test
+    fun charging_isOnTheList() {
+        show(TimelineUiState(day, isToday = true, timeline = typicalDay, appLabels = emptyMap()))
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.charging_started)))
+        composeRule.onNodeWithText(text(R.string.charging_started)).assertIsDisplayed()
     }
 }

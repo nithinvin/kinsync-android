@@ -14,6 +14,9 @@ import com.kinsync.android.KinSyncApplication
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.ActivityTransitionRegistrar
 import com.kinsync.android.baseline.BaselineWorker
+import com.kinsync.android.charging.ChargingEvent
+import com.kinsync.android.charging.ChargingEventReceiver
+import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.heartbeat.HeartbeatWorker
 import com.kinsync.android.movement.MovementEvent
 import com.kinsync.android.movement.MovementEventDao
@@ -27,7 +30,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service that keeps [UnlockEventReceiver] and the [SignificantMotionDetector] alive across app-process states so the
+ * Foreground service that keeps [UnlockEventReceiver], [ChargingEventReceiver] and the
+ * [SignificantMotionDetector] alive across app-process states so the
  * dead-man's-switch data (Phase-2+) is never missing a day (NFR-2). Runs as `specialUse` since no
  * standard foreground-service type covers passive wellbeing monitoring.
  *
@@ -42,8 +46,9 @@ class MonitoringService : Service() {
     private lateinit var dao: UnlockEventDao
     private lateinit var movementDao: MovementEventDao
     private lateinit var receiver: UnlockEventReceiver
+    private lateinit var chargingReceiver: ChargingEventReceiver
     private lateinit var motionDetector: SignificantMotionDetector
-    private var isReceiverRegistered = false
+    private var areReceiversRegistered = false
     private var isMotionDetectorStarted = false
     private var nudgeJob: Job? = null
 
@@ -53,12 +58,13 @@ class MonitoringService : Service() {
         dao = container.database.unlockEventDao()
         movementDao = container.database.movementEventDao()
         receiver = UnlockEventReceiver(::recordEvent)
+        chargingReceiver = ChargingEventReceiver(::recordCharging)
         motionDetector = SignificantMotionDetector(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, buildNotification())
-        registerReceiverIfNeeded()
+        registerReceiversIfNeeded()
         startMotionDetectorIfNeeded()
         AppUsageCollectionWorker.schedule(this)
         BaselineWorker.schedule(this)
@@ -73,9 +79,10 @@ class MonitoringService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        if (isReceiverRegistered) {
+        if (areReceiversRegistered) {
             unregisterReceiver(receiver)
-            isReceiverRegistered = false
+            unregisterReceiver(chargingReceiver)
+            areReceiversRegistered = false
         }
         motionDetector.stop()
         isMotionDetectorStarted = false
@@ -102,19 +109,25 @@ class MonitoringService : Service() {
     }
 
     /**
-     * All three actions are protected: only Android itself may send them, so "exported" lets no
-     * other app in. "Not exported" would lose every unlock on Android 12 and older, where the
+     * All actions are protected: only Android itself may send them, so "exported" lets no other app
+     * in. For the unlock, "not exported" would lose every unlock on Android 12 and older, where the
      * unlock is sent by System UI, which does not hold the permission that AndroidX then asks for.
      */
-    private fun registerReceiverIfNeeded() {
-        if (isReceiverRegistered) return
+    private fun registerReceiversIfNeeded() {
+        if (areReceiversRegistered) return
         ContextCompat.registerReceiver(
             this,
             receiver,
             UnlockEventReceiver.intentFilter(),
             ContextCompat.RECEIVER_EXPORTED,
         )
-        isReceiverRegistered = true
+        ContextCompat.registerReceiver(
+            this,
+            chargingReceiver,
+            ChargingEventReceiver.intentFilter(),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        areReceiversRegistered = true
     }
 
     private fun startMotionDetectorIfNeeded() {
@@ -131,6 +144,16 @@ class MonitoringService : Service() {
         if (!container.consentManager.currentState().canCollect) return
         serviceScope.launch {
             movementDao.insert(MovementEvent(timestampEpochMillis = timestampEpochMillis))
+        }
+    }
+
+    /** Recorded only under the current consent text, like movement. It is no sign of a person (ADR-0007). */
+    private fun recordCharging(eventType: ChargingEventType, timestampEpochMillis: Long) {
+        if (!container.consentManager.currentState().canCollect) return
+        serviceScope.launch {
+            container.database.chargingEventDao().insert(
+                ChargingEvent(eventType = eventType, timestampEpochMillis = timestampEpochMillis),
+            )
         }
     }
 
