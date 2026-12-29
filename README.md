@@ -21,7 +21,7 @@ This repo's own docs cover what's specific to the Android client:
 - [`CONSTITUTION.md`](CONSTITUTION.md) — non-negotiable coding/quality/security standards for
   this repo
 
-## Current status: Phase-3 in progress
+## Current status: Phase-3 in progress (version `0.3.0-phase3`)
 
 - 🟡 Baseline engine: the usual first unlock, check-in window, number of unlocks and active hours,
   learned every night on the phone and shown on the debug screen (P3).
