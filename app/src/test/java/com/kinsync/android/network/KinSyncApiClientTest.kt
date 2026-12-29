@@ -1,5 +1,6 @@
 package com.kinsync.android.network
 
+import com.kinsync.android.alerts.FamilyAlert
 import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.ProfileRole
@@ -187,5 +188,82 @@ class KinSyncApiClientTest {
         assertEquals(setOf("sequence", "next_deadline_at"), body.keySet())
         assertEquals(17, body.getInt("sequence"))
         assertEquals("2027-01-21T03:15:00Z", body.getString("next_deadline_at"))
+    }
+
+    @Test
+    fun `replacePushToken sends only the push address`() = runTest {
+        answer(204)
+
+        assertEquals(ApiResult.Success(Unit), client.replacePushToken("secret", "abc:123"))
+
+        val request = server.takeRequest()
+        assertEquals("PUT /devices/me/push-token HTTP/1.1", request.requestLine)
+        assertEquals("Bearer secret", request.getHeader("Authorization"))
+        assertEquals("""{"fcm_token":"abc:123"}""", request.body.readUtf8())
+    }
+
+    @Test
+    fun `listAlerts reads open and resolved alerts`() = runTest {
+        answer(
+            200,
+            """{"alerts":[
+                {"id":"a1","elder":{"id":"e1","display_name":"அம்மா"},"alert_type":"no_activity",
+                 "status":"open","created_at":"2027-01-21T03:15:40Z","activity_resumed_at":null,
+                 "resolved_at":null,"resolved_by":null},
+                {"id":"a2","elder":{"id":"e1","display_name":"Amma"},"alert_type":"no_activity",
+                 "status":"resolved","created_at":"2027-01-20T03:15:40Z",
+                 "activity_resumed_at":"2027-01-20T04:00:00Z","resolved_at":"2027-01-20T04:05:00Z",
+                 "resolved_by":"Priya"}]}""",
+        )
+
+        val result = client.listAlerts("secret", isOpen = true)
+
+        val expected = listOf(
+            FamilyAlert("a1", "அம்மா", Instant.parse("2027-01-21T03:15:40Z")),
+            FamilyAlert(
+                id = "a2",
+                elderName = "Amma",
+                createdAt = Instant.parse("2027-01-20T03:15:40Z"),
+                activityResumedAt = Instant.parse("2027-01-20T04:00:00Z"),
+                resolvedAt = Instant.parse("2027-01-20T04:05:00Z"),
+                resolvedBy = "Priya",
+            ),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+        val request = server.takeRequest()
+        assertEquals("GET /alerts?status=open HTTP/1.1", request.requestLine)
+        assertEquals("Bearer secret", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `listAlerts asks for resolved alerts and may be empty`() = runTest {
+        answer(200, """{"alerts":[]}""")
+
+        assertEquals(ApiResult.Success(emptyList<FamilyAlert>()), client.listAlerts("secret", isOpen = false))
+        assertEquals("GET /alerts?status=resolved HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
+    fun `malformed alerts are unexpected`() = runTest {
+        listOf(
+            "",
+            """{"alerts":null}""",
+            """{"alerts":[{}]}""",
+            """{"alerts":[{"id":"a1","elder":{"display_name":"Amma"},"created_at":"yesterday"}]}""",
+        ).forEach { body ->
+            answer(200, body)
+            assertEquals(body, ApiResult.Failure(ApiFailure.Unexpected), client.listAlerts("secret", isOpen = true))
+        }
+    }
+
+    @Test
+    fun `resolveAlert names the alert in the address`() = runTest {
+        answer(200, "{}")
+
+        assertEquals(ApiResult.Success(Unit), client.resolveAlert("secret", "a1"))
+
+        val request = server.takeRequest()
+        assertEquals("POST /alerts/a1/acknowledge HTTP/1.1", request.requestLine)
+        assertEquals(0L, request.bodySize)
     }
 }

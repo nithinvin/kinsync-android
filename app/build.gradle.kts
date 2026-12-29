@@ -3,6 +3,14 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services) apply false
+}
+
+// Not in git (see docs/setup.md). Without it the app builds and runs, but a caregiver gets no pushes.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+} else {
+    logger.warn("app/google-services.json is missing: this build cannot receive pushes")
 }
 
 android {
@@ -90,6 +98,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     // Android has org.json built in; JVM unit tests only get stubs, so they need the real library.

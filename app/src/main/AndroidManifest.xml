@@ -92,6 +92,24 @@
             android:name=".heartbeat.NudgeReceiver"
             android:exported="false" />
 
+        <!-- Pushes for caregivers (FR-5). Google Play services reaches it through a receiver of the
+             Firebase library that only Google Play services may call. -->
+        <service
+            android:name=".alerts.FamilyMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Firebase is not contacted until a caregiver has registered, and never on an elder's phone. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_launcher_foreground" />
+
     </application>
 
 </manifest>

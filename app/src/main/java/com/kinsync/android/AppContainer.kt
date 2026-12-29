@@ -1,6 +1,9 @@
 package com.kinsync.android
 
 import android.content.Context
+import com.kinsync.android.alerts.AlertNotifier
+import com.kinsync.android.alerts.FirebasePushToken
+import com.kinsync.android.alerts.PushTokenSender
 import com.kinsync.android.baseline.BaselineUpdater
 import com.kinsync.android.consent.ConsentManager
 import com.kinsync.android.consent.SharedPreferencesConsentManager
@@ -36,6 +39,8 @@ interface AppContainer {
     val heartbeatSender: HeartbeatSender
     val activityReporter: ActivityReporter
     val nudge: Nudge
+    val alertNotifier: AlertNotifier
+    val pushTokenSender: PushTokenSender
     val appUsageCollector: AppUsageCollector
     val baselineUpdater: BaselineUpdater
 }
@@ -90,6 +95,14 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             alarm = SystemNudgeAlarm(appContext),
             notifier = SystemNudgeNotifier(appContext),
         )
+    }
+
+    override val alertNotifier: AlertNotifier by lazy {
+        AlertNotifier(appContext)
+    }
+
+    override val pushTokenSender: PushTokenSender by lazy {
+        PushTokenSender(pairingRepository, FirebasePushToken::current)
     }
 
     override val appUsageCollector: AppUsageCollector by lazy {

@@ -45,10 +45,12 @@ com.kinsync.android
 │                              models and name rules
 ├── heartbeat/                 Check-in deadline and heartbeat (FR-7.2): deadline rule, sender, state store,
 │                              retry worker, status shown to the elder
+├── alerts/                    Caregiver only: push address, Firebase service, alert notifications (FR-5)
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
-├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing)
+├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing,
+│                              heartbeat, alerts)
 └── ui/                        Compose screens (role selection, onboarding, family and caregiver
-                               pairing, "Your day so far" summary, "My day"
+                               pairing, alerts, "Your day so far" summary, "My day"
                                timeline, debug list),
                                shared helpers in ui/common, theme, nav
 ```
@@ -176,6 +178,21 @@ com.kinsync.android
 - **Short test times:** `-PKINSYNC_TEST_WINDOW_MINUTES=2` ends the window two minutes after every activity.
   Release builds ignore it, and "My family" says that it is a test version. Never leave such a build
   on a phone that is really used.
+- **Alerts for the caregiver** (Phase-3 P7). The backend pushes through Firebase Cloud Messaging.
+  - While KinSync is not on screen, Google Play services shows the notification, even if the process has
+    ended. While it is on screen, `FamilyMessagingService` shows it. Both use the alert id as tag, so an
+    alert has only one notification.
+  - The push is only a wake-up call. While the caregiver screen is visible, it loads the alerts every
+    15 seconds, so an alert is seen even if the push was lost. Open and resolved alerts are loaded
+    separately, so that a long history never hides an open one.
+  - If loading fails, the known alerts stay, with a warning, and the screen never says "No open alerts".
+  - Resolving asks first, because it counts for the whole family and cannot be undone.
+  - `PushTokenWorker` sends the push address each time the caregiver screen opens and whenever Firebase
+    issues a new one. It keeps no record of what was sent, so a lost address is repaired by itself.
+  - Firebase is switched off in the manifest and started only after a caregiver has registered. An
+    elder's phone never asks for a push address.
+  - `firebase-messaging` stays at 25.0.2: later versions deprecate the push token in favour of the
+    Firebase installation id, and the API contract uses the token.
 - **Withdrawing consent** ("Stop monitoring", after a question, or "No" on the consent screen) stops
   collection at once and marks the registration as "withdrawing". `WithdrawalWorker` then deletes the
   profile at the backend and tries until it works, also after a restart. Until then no heartbeat is

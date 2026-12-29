@@ -31,6 +31,8 @@ This repo's own docs cover what's specific to the Android client:
   also disconnects the family at the backend (P5).
 - 🟡 "Everything OK? Tap to confirm" when the usual check-in window ends without an unlock, and once
   more after the 30-minute grace period (P6).
+- 🟡 Family alert: a caregiver gets a push when a check-in is missed, sees all open alerts and can mark
+  them as resolved for the whole family (P7).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).
@@ -74,6 +76,7 @@ See [docs/setup.md](docs/setup.md) if you don't yet have the Android SDK / Gradl
 
 ## Tech stack
 
-Kotlin, Jetpack Compose (Material 3), Navigation-Compose, Room, OkHttp, coroutines. `minSdk` 26,
+Kotlin, Jetpack Compose (Material 3), Navigation-Compose, Room, OkHttp, coroutines, Firebase Cloud
+Messaging. `minSdk` 26,
 `compileSdk`/`targetSdk` 35. No DI framework yet (see `docs/design.md`); manual dependency wiring
 via `AppContainer`.

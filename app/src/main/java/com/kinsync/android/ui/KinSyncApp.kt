@@ -11,9 +11,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kinsync.android.AppContainer
+import com.kinsync.android.alerts.PushTokenWorker
 import com.kinsync.android.collector.MonitoringService
 import com.kinsync.android.pairing.ProfileRole
 import com.kinsync.android.pairing.WithdrawalWorker
+import com.kinsync.android.ui.alerts.AlertsViewModel
 import com.kinsync.android.ui.debug.DebugEventListScreen
 import com.kinsync.android.ui.debug.DebugViewModel
 import com.kinsync.android.ui.onboarding.ActivityRecognitionScreen
@@ -215,8 +217,14 @@ fun KinSyncApp(container: AppContainer) {
                     }
                 }
             }
+            LaunchedEffect(Unit) {
+                container.alertNotifier.createChannel()
+                PushTokenWorker.enqueue(context)
+            }
             CaregiverScreen(
                 viewModel = viewModel(factory = CaregiverViewModel.Factory(container.pairingRepository)),
+                alertsViewModel = viewModel(factory = AlertsViewModel.Factory(container)),
+                canNotify = container.alertNotifier::canNotify,
             )
         }
         composable(KinSyncDestinations.DEBUG) {

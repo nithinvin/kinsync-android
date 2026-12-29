@@ -1,5 +1,6 @@
 package com.kinsync.android.pairing
 
+import com.kinsync.android.alerts.FamilyAlerts
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
 import com.kinsync.android.network.KinSyncApiClient
@@ -39,6 +40,24 @@ class PairingRepository(
 
     suspend fun sendHeartbeat(sequence: Long, nextDeadline: Instant): ApiResult<Unit> =
         withToken { token -> apiClient.sendHeartbeat(token, sequence, nextDeadline) }
+
+    suspend fun sendPushToken(fcmToken: String): ApiResult<Unit> =
+        withToken { token -> apiClient.replacePushToken(token, fcmToken) }
+
+    /** Open and resolved alerts are asked for separately, so that no open one is ever cut off (FR-4.6). */
+    suspend fun listAlerts(): ApiResult<FamilyAlerts> {
+        val open = when (val result = withToken { token -> apiClient.listAlerts(token, isOpen = true) }) {
+            is ApiResult.Failure -> return result
+            is ApiResult.Success -> result.value
+        }
+        return when (val result = withToken { token -> apiClient.listAlerts(token, isOpen = false) }) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> ApiResult.Success(FamilyAlerts(open = open, resolved = result.value))
+        }
+    }
+
+    suspend fun resolveAlert(alertId: String): ApiResult<Unit> =
+        withToken { token -> apiClient.resolveAlert(token, alertId) }
 
     /**
      * Remembers that this phone's profile has to be deleted; [withdraw] then does it. Returns false

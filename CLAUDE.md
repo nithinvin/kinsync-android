@@ -2,7 +2,7 @@
 
 Native Android (Kotlin) client for **KinSync** (passive daily-pattern monitor for elderly people
 living alone; VIT Chennai BACSE291 Innovative Design Project, AY 2026–27). One app, two roles:
-Elder (passive collection) and Caregiver (pairing since Phase-3 P4; alerts arrive in P7).
+Elder (passive collection) and Caregiver (pairing since Phase-3 P4, alerts since P7).
 
 ## Sibling repos (cloned side by side)
 
@@ -24,7 +24,7 @@ IDs unchanged).
   approves, commit and push. Never commit or push without that go-ahead.
 - **End every commit message with a `Co-Authored-By` line** for the AI model that helped, e.g.
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` (user decision 2026-12-27).
-- **Repo is public:** never commit keystores, tokens, `local.properties`, or the VM's IP.
+- **Repo is public:** never commit keystores, tokens, `local.properties`, `google-services.json`, or the VM's IP.
 - **Privacy (NON-NEGOTIABLE):** raw activity data (unlock events, app usage, motion) stays in the
   on-device Room DB. Only derived signals may be sent to the backend. Never log raw activity.
 - Follow [CONSTITUTION.md](CONSTITUTION.md) and `../kinsync-docs/engineering/common-principles.md`.
@@ -79,7 +79,8 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 - `network/` — `BackendConfig` (HTTPS-only validation), `HealthApiClient`, `KinSyncApiClient` (OkHttp)
 - `pairing/` — registration, pairing, device token encrypted with an Android Keystore key
 - `heartbeat/` — check-in deadline, sender (real activity only), retry worker, status for the elder
-- `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, debug event list, theme (large-text M3), navigation
+- `alerts/` — caregiver only: push address, push service, notifications (Firebase Cloud Messaging)
+- `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, alerts, debug event list, theme (large-text M3), navigation
 
 `minSdk` 26, `targetSdk`/`compileSdk` 35. Details: [docs/design.md](docs/design.md).
 

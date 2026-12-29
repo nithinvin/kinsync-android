@@ -239,6 +239,31 @@
     <string name="caregiver_elder_full">This person already has three people connected, which is the
         most KinSync allows.</string>
 
+    <string name="alert_channel_name">Alerts about your family</string>
+    <string name="alerts_none">No open alerts.</string>
+    <string name="alerts_outdated">Alerts could not be updated. KinSync tries again by itself; please check
+        the internet connection.</string>
+    <string name="alert_open_title">No sign of activity from %1$s</string>
+    <string name="alert_open_body">KinSync noticed this on %1$s. Please call or visit them. Their phone may
+        also be switched off or have no internet.</string>
+    <string name="alert_resumed_title">%1$s is active again</string>
+    <string name="alert_resumed_body">There was no sign of activity on %1$s. Their phone was used again on
+        %2$s.</string>
+    <string name="alert_resolve">Mark as resolved</string>
+    <string name="alert_resolve_question">Is %1$s OK?</string>
+    <string name="alert_resolve_explanation">The alert is then closed for everyone who is connected to
+        %1$s.</string>
+    <string name="alert_resolve_confirm">Yes, close the alert</string>
+    <string name="alert_resolve_cancel">Not yet</string>
+    <string name="alerts_resolved_title">Earlier alerts</string>
+    <string name="alert_resolved_line">%1$s, %2$s</string>
+    <string name="alert_resolved_by">Resolved by %1$s, %2$s</string>
+    <string name="alert_resolved_at">Resolved, %1$s</string>
+    <string name="alert_permission_title">Please allow notifications</string>
+    <string name="alert_permission_body">Without them, KinSync cannot tell you when someone in your family may
+        need help.</string>
+    <string name="alert_permission_allow">Allow notifications</string>
+
     <string name="nudge_channel_name">Questions to you</string>
     <string name="nudge_title">Everything OK?</string>
     <string name="nudge_body">If you are fine, unlock your phone or tap \"I\'m OK\".</string>

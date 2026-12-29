@@ -54,6 +54,12 @@ echo "sdk.dir=$HOME/android-sdk" > local.properties
 > Gradle 8.9 yourself (e.g. from https://gradle.org/releases/ or your package manager) and run
 > `gradle assembleDebug` directly instead — the project doesn't require the wrapper specifically.
 
+### Firebase configuration (push notifications)
+
+Download `google-services.json` for the app `com.kinsync.android` from the Firebase console (Project
+settings → Your apps) and put it into `app/`. It is gitignored. Without it the build works and prints a
+warning, but a caregiver's phone gets no pushes. Never install such a build on the caregiver's phone.
+
 ### Verify the toolchain
 
 ```bash

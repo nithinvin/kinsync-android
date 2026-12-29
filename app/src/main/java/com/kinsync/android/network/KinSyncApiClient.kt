@@ -1,5 +1,6 @@
 package com.kinsync.android.network
 
+import com.kinsync.android.alerts.FamilyAlert
 import com.kinsync.android.pairing.DeviceSession
 import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
@@ -20,10 +21,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Registration, pairing and heartbeat calls of kinsync-api (kinsync-docs `design/api-contract.md` §4). Sends
- * a role, a name, pairing codes and the next check-in deadline, never activity data (NFR-1), and
- * logs nothing. As with
- * [HealthApiClient], the caller must pass an `https://` [baseUrl].
+ * Registration, pairing, heartbeat and alert calls of kinsync-api (kinsync-docs
+ * `design/api-contract.md` §4). Sends a role, a name, pairing codes, the next check-in deadline and a
+ * caregiver's push address, never activity data (NFR-1), and logs nothing. As with [HealthApiClient], the caller must pass an `https://` [baseUrl].
  */
 class KinSyncApiClient(
     private val baseUrl: String,
@@ -80,6 +80,39 @@ class KinSyncApiClient(
             .put("next_deadline_at", nextDeadline.toString())
         return executeWithoutAnswer(post("/heartbeat", body).authorizedWith(token))
     }
+
+    /** Stores the address under which Firebase reaches this phone (FR-5.1). */
+    suspend fun replacePushToken(token: String, fcmToken: String): ApiResult<Unit> {
+        val body = JSONObject().put("fcm_token", fcmToken).toString().toRequestBody(JSON)
+        return executeWithoutAnswer(
+            Request.Builder().url("$baseUrl/devices/me/push-token").put(body).authorizedWith(token),
+        )
+    }
+
+    /** The newest alerts of the caller's elders, either the open or the resolved ones. */
+    suspend fun listAlerts(token: String, isOpen: Boolean): ApiResult<List<FamilyAlert>> {
+        val status = if (isOpen) "open" else "resolved"
+        val request = Request.Builder().url("$baseUrl/alerts?status=$status").get().authorizedWith(token)
+        return execute(request) { json ->
+            val alerts = json.getJSONArray("alerts")
+            List(alerts.length()) { index -> parseAlert(alerts.getJSONObject(index)) }
+        }
+    }
+
+    /** Resolves the alert for every caregiver (FR-6.3). */
+    suspend fun resolveAlert(token: String, alertId: String): ApiResult<Unit> =
+        executeWithoutAnswer(post("/alerts/$alertId/acknowledge", body = null).authorizedWith(token))
+
+    private fun parseAlert(json: JSONObject) = FamilyAlert(
+        id = json.getString("id"),
+        elderName = json.getJSONObject("elder").getString("display_name"),
+        createdAt = Instant.parse(json.getString("created_at")),
+        activityResumedAt = json.textOrNull("activity_resumed_at")?.let(Instant::parse),
+        resolvedAt = json.textOrNull("resolved_at")?.let(Instant::parse),
+        resolvedBy = json.textOrNull("resolved_by"),
+    )
+
+    private fun JSONObject.textOrNull(key: String): String? = if (isNull(key)) null else getString(key)
 
     /** Deletes the caller's profile and everything linked to it (FR-7.3). */
     suspend fun deleteProfile(token: String): ApiResult<Unit> =
