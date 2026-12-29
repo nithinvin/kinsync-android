@@ -17,8 +17,11 @@ import com.kinsync.android.ui.common.AppLabelResolver
 import com.kinsync.android.ui.common.AppUsageRow
 import com.kinsync.android.ui.common.PackageManagerAppLabelResolver
 import com.kinsync.android.ui.common.minuteTicks
+import com.kinsync.android.ui.vacation.CurrentVacation
+import com.kinsync.android.ui.vacation.observeCurrentVacation
 import com.kinsync.android.usage.AppUsageIntervalDao
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,6 +42,7 @@ class SummaryViewModel(
     appUsageDao: AppUsageIntervalDao,
     movementDao: MovementEventDao,
     activityTransitionDao: ActivityTransitionRecordDao,
+    vacation: Flow<CurrentVacation>,
     appLabelResolver: AppLabelResolver,
     homeScreenPackages: Set<String>,
     /** Whether usage access is granted; read once when the screen opens. */
@@ -88,6 +92,10 @@ class SummaryViewModel(
             LastMovedStatus.of(isMotionSensorAvailable, latest = null),
         )
 
+    /** Null until it is read from the database. */
+    val vacation: StateFlow<CurrentVacation?> =
+        vacation.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
@@ -106,6 +114,7 @@ class SummaryViewModel(
                 appUsageDao = container.database.appUsageIntervalDao(),
                 movementDao = container.database.movementEventDao(),
                 activityTransitionDao = container.database.activityTransitionRecordDao(),
+                vacation = observeCurrentVacation(container.database.vacationDao()),
                 appLabelResolver = PackageManagerAppLabelResolver(appContext),
                 homeScreenPackages = HomeScreenApps.packages(appContext),
                 isUsageAccessGranted = UsageAccessPermission.isGranted(appContext),

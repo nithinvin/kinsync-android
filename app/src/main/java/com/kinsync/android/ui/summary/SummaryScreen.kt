@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -26,6 +28,8 @@ import com.kinsync.android.heartbeat.NudgePhase
 import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.ui.common.rememberActivityRecognitionGranted
 import com.kinsync.android.ui.common.usageDurationText
+import com.kinsync.android.ui.vacation.CurrentVacation
+import com.kinsync.android.ui.vacation.vacationStatusText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -41,15 +45,18 @@ fun SummaryScreen(
     onAllowActivityRecognition: () -> Unit,
     onOpenTimeline: () -> Unit,
     onOpenFamily: () -> Unit,
+    onOpenVacation: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val lastMoved by viewModel.lastMoved.collectAsState()
+    val vacation by viewModel.vacation.collectAsState()
 
     SummaryContent(
         today = viewModel.today,
         state = state,
         lastMoved = lastMoved,
+        vacation = vacation,
         nudgePhase = nudgePhase,
         onConfirmOk = onConfirmOk,
         isUsageAccessGranted = viewModel.isUsageAccessGranted,
@@ -57,6 +64,7 @@ fun SummaryScreen(
         onAllowActivityRecognition = onAllowActivityRecognition,
         onOpenTimeline = onOpenTimeline,
         onOpenFamily = onOpenFamily,
+        onOpenVacation = onOpenVacation,
         onOpenDetails = onOpenDetails,
     )
 }
@@ -67,6 +75,7 @@ fun SummaryContent(
     today: LocalDate,
     state: SummaryUiState?,
     lastMoved: LastMovedStatus,
+    vacation: CurrentVacation?,
     nudgePhase: NudgePhase,
     onConfirmOk: () -> Unit,
     isUsageAccessGranted: Boolean,
@@ -74,9 +83,15 @@ fun SummaryContent(
     onAllowActivityRecognition: () -> Unit,
     onOpenTimeline: () -> Unit,
     onOpenFamily: () -> Unit,
+    onOpenVacation: () -> Unit,
     onOpenDetails: () -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(vacation?.period) {
+        // The card has moved to the top; without this the elder returns to a list that hides it.
+        if (vacation?.period != null) listState.scrollToItem(0)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -93,9 +108,14 @@ fun SummaryContent(
             Spacer(Modifier.height(12.dp))
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // A vacation that is on or planned changes how KinSync works, so it comes first.
+            if (vacation?.period != null) {
+                item(key = "vacation") { VacationCard(vacation, onOpenVacation) }
+            }
             if (state == null) {
                 item(key = "loading") { Text(stringResource(R.string.summary_loading)) }
             } else {
@@ -107,6 +127,9 @@ fun SummaryContent(
                 item(key = "activity") {
                     ActivityCard(state, isActivityRecognitionGranted, onAllowActivityRecognition)
                 }
+            }
+            if (vacation != null && vacation.period == null) {
+                item(key = "vacation") { VacationCard(vacation, onOpenVacation) }
             }
             item(key = "updated_note") {
                 Text(stringResource(R.string.summary_updated_note), style = MaterialTheme.typography.bodyMedium)
@@ -137,6 +160,21 @@ private fun NudgeCard(phase: NudgePhase, onConfirmOk: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Button(onClick = onConfirmOk, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.nudge_confirm))
+        }
+    }
+}
+
+@Composable
+private fun VacationCard(vacation: CurrentVacation, onOpenVacation: () -> Unit) {
+    val isOff = vacation.period == null
+    SummaryCard(stringResource(R.string.vacation_title)) {
+        Text(
+            if (isOff) stringResource(R.string.vacation_offer) else vacationStatusText(vacation),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onOpenVacation, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(if (isOff) R.string.vacation_open else R.string.vacation_open_change))
         }
     }
 }

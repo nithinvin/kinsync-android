@@ -6,8 +6,10 @@ import com.kinsync.android.pairing.DeviceSession
 import com.kinsync.android.pairing.FakeSessionStore
 import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.vacation.VacationPeriod
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -32,6 +34,7 @@ class HeartbeatSenderTest {
     private var now = at("2027-01-18T07:05")
     private var usualDay: UsualDay? = untilEight
     private var mayCollect = true
+    private var vacations = emptyList<VacationPeriod>()
     private val sessions = FakeSessionStore(DeviceSession("p1", ProfileRole.ELDER, "Amma", "secret"))
     private val store = FakeHeartbeatStore()
 
@@ -52,6 +55,7 @@ class HeartbeatSenderTest {
         repository = PairingRepository(KinSyncApiClient(server.url("/").toString().removeSuffix("/")), sessions),
         store = store,
         usualDay = { usualDay },
+        vacations = { vacations },
         mayCollect = { mayCollect },
         clock = { Clock.fixed(now, zoneId) },
     )
@@ -222,5 +226,99 @@ class HeartbeatSenderTest {
         sender().unlockAt("2027-01-18T12:00")
 
         assertEquals(1, server.requestCount)
+    }
+
+    private fun vacation(first: String, last: String) =
+        listOf(VacationPeriod(LocalDate.parse(first), LocalDate.parse(last)))
+
+    private suspend fun HeartbeatSender.changeVacationAt(text: String): HeartbeatOutcome {
+        now = at(text)
+        return onVacationChange(now.toEpochMilli())
+    }
+
+    @Test
+    fun `turning vacation mode on and off replaces the deadline at once`() = runBlocking {
+        answer(204, 204, 204)
+        val sender = sender()
+        sender.unlockAt("2027-01-18T07:05")
+        assertBody(sequence = 1, deadline = "2027-01-19T08:45")
+
+        vacations = vacation("2027-01-18", "2027-01-22")
+        sender.changeVacationAt("2027-01-18T20:00")
+        assertBody(sequence = 2, deadline = "2027-01-19T23:45")
+        assertEquals(true, store.state.value.isSentDeadlineRelaxed)
+
+        vacations = vacation("2027-01-18", "2027-01-18")
+        sender.changeVacationAt("2027-01-18T20:05")
+        assertBody(sequence = 3, deadline = "2027-01-19T08:45")
+        assertEquals(false, store.state.value.isSentDeadlineRelaxed)
+    }
+
+    @Test
+    fun `in a vacation activity within 3 hours stays on the phone`() = runBlocking {
+        answer(204, 204)
+        vacations = vacation("2027-01-18", "2027-01-22")
+        val sender = sender()
+        sender.unlockAt("2027-01-19T10:00")
+        assertBody(sequence = 1, deadline = "2027-01-20T13:45")
+
+        sender.unlockAt("2027-01-19T12:59")
+        assertEquals(1, server.requestCount)
+        assertEquals(at("2027-01-19T12:59").toEpochMilli(), store.state.value.unreportedActivityEpochMillis)
+
+        sender.unlockAt("2027-01-19T13:00")
+        assertBody(sequence = 2, deadline = "2027-01-20T16:45")
+        assertNull(store.state.value.unreportedActivityEpochMillis)
+    }
+
+    @Test
+    fun `on a normal day later unlocks are not remembered`() = runBlocking {
+        answer(204)
+        val sender = sender()
+        sender.unlockAt("2027-01-18T07:05")
+
+        sender.unlockAt("2027-01-18T09:00")
+
+        assertNull(store.state.value.unreportedActivityEpochMillis)
+    }
+
+    @Test
+    fun `the last vacation day brings the usual window back by itself`() = runBlocking {
+        answer(204, 204)
+        vacations = vacation("2027-01-18", "2027-01-20")
+        val sender = sender()
+        sender.unlockAt("2027-01-19T23:00")
+        assertBody(sequence = 1, deadline = "2027-01-21T02:45")
+
+        sender.unlockAt("2027-01-20T11:00")
+        assertBody(sequence = 2, deadline = "2027-01-21T08:45")
+    }
+
+    @Test
+    fun `an offline change is repeated with the time of the tap`() = runBlocking {
+        answer(204, 502, 204)
+        val sender = sender()
+        sender.unlockAt("2027-01-18T07:05")
+        nextBody()
+        vacations = vacation("2027-01-19", "2027-01-22")
+
+        assertEquals(HeartbeatOutcome.RETRY_LATER, sender.changeVacationAt("2027-01-18T10:00"))
+        nextBody()
+        assertEquals(at("2027-01-18T10:00").toEpochMilli(), store.state.value.pendingActivityEpochMillis)
+        now = at("2027-01-18T15:00")
+        sender.sendPending()
+
+        assertBody(sequence = 3, deadline = "2027-01-19T13:45")
+    }
+
+    @Test
+    fun `a vacation change sends nothing without a usual day`() = runBlocking {
+        usualDay = null
+        vacations = vacation("2027-01-18", "2027-01-22")
+
+        assertEquals(HeartbeatOutcome.DONE, sender().changeVacationAt("2027-01-18T10:00"))
+
+        assertEquals(0, server.requestCount)
+        assertEquals(HeartbeatState(), store.state.value)
     }
 }

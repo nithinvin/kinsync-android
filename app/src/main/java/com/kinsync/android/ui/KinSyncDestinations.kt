@@ -5,7 +5,7 @@ import com.kinsync.android.pairing.ProfileRole
 
 /**
  * Route constants. An elder goes through the onboarding flow to the summary (main) screen and from
- * there to the "My day" timeline, the family screen and the debug screen. A caregiver enters a name
+ * there to the "My day" timeline, the family screen, vacation mode and the debug screen. A caregiver enters a name
  * and then only sees the caregiver screen.
  */
 object KinSyncDestinations {
@@ -17,6 +17,7 @@ object KinSyncDestinations {
     const val SUMMARY = "summary"
     const val TIMELINE = "timeline"
     const val FAMILY = "family"
+    const val VACATION = "vacation"
     const val DEBUG = "debug"
     const val CAREGIVER_REGISTRATION = "caregiver_registration"
     const val CAREGIVER = "caregiver"

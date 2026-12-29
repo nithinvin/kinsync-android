@@ -1,7 +1,6 @@
 package com.kinsync.android.heartbeat
 
 import com.kinsync.android.baseline.Baseline
-import java.time.Instant
 
 /** What the elder sees about the check-ins with the backend. */
 sealed interface CheckInStatus {
@@ -14,7 +13,7 @@ sealed interface CheckInStatus {
     /** An activity could not be reported yet. */
     data object NotDelivered : CheckInStatus
 
-    /** The usual window has ended without activity, so KinSync asks the elder (FR-4.2). */
+    /** The usual window or the relaxed limit has ended without activity, so KinSync asks the elder (FR-4.2). */
     data class Overdue(val activityEpochMillis: Long) : CheckInStatus
 
     data class Delivered(val activityEpochMillis: Long, val deadlineEpochMillis: Long) : CheckInStatus
@@ -33,7 +32,7 @@ sealed interface CheckInStatus {
             val deadline = current.sentDeadlineEpochMillis
             return when {
                 current.pendingActivityEpochMillis != null -> NotDelivered
-                activity != null && deadline != null && !isOverdue(deadline, nowEpochMillis, rules) ->
+                activity != null && deadline != null && !isOverdue(current, nowEpochMillis, rules) ->
                     Delivered(activity, deadline)
                 baseline?.usualDay == null -> Learning(baseline?.usableDayCount ?: 0)
                 activity != null && deadline != null -> Overdue(activity)
@@ -41,7 +40,9 @@ sealed interface CheckInStatus {
             }
         }
 
-        private fun isOverdue(deadlineEpochMillis: Long, nowEpochMillis: Long, rules: CheckInRules): Boolean =
-            nowEpochMillis >= rules.before(Instant.ofEpochMilli(deadlineEpochMillis)).nudgeAt.toEpochMilli()
+        private fun isOverdue(state: HeartbeatState, nowEpochMillis: Long, rules: CheckInRules): Boolean {
+            val times = rules.sent(state) ?: return false
+            return nowEpochMillis >= times.nudgeAt.toEpochMilli()
+        }
     }
 }

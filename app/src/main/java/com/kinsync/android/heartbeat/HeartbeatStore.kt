@@ -17,6 +17,10 @@ data class HeartbeatState(
     /** Activity and deadline of the latest heartbeat that the backend confirmed. */
     val sentActivityEpochMillis: Long? = null,
     val sentDeadlineEpochMillis: Long? = null,
+    /** The deadline above is the relaxed one of a vacation (FR-4.7). */
+    val isSentDeadlineRelaxed: Boolean = false,
+    /** In a vacation: activity after the one above that is not reported, to avoid too many heartbeats. */
+    val unreportedActivityEpochMillis: Long? = null,
 )
 
 interface HeartbeatStore {
@@ -40,6 +44,8 @@ class SharedPreferencesHeartbeatStore(context: Context) : HeartbeatStore {
             .putOptionalLong(KEY_PENDING_ACTIVITY, state.pendingActivityEpochMillis)
             .putOptionalLong(KEY_SENT_ACTIVITY, state.sentActivityEpochMillis)
             .putOptionalLong(KEY_SENT_DEADLINE, state.sentDeadlineEpochMillis)
+            .putBoolean(KEY_SENT_DEADLINE_RELAXED, state.isSentDeadlineRelaxed)
+            .putOptionalLong(KEY_UNREPORTED_ACTIVITY, state.unreportedActivityEpochMillis)
             .commit()
         current.value = state
     }
@@ -50,6 +56,8 @@ class SharedPreferencesHeartbeatStore(context: Context) : HeartbeatStore {
         pendingActivityEpochMillis = prefs.getOptionalLong(KEY_PENDING_ACTIVITY),
         sentActivityEpochMillis = prefs.getOptionalLong(KEY_SENT_ACTIVITY),
         sentDeadlineEpochMillis = prefs.getOptionalLong(KEY_SENT_DEADLINE),
+        isSentDeadlineRelaxed = prefs.getBoolean(KEY_SENT_DEADLINE_RELAXED, false),
+        unreportedActivityEpochMillis = prefs.getOptionalLong(KEY_UNREPORTED_ACTIVITY),
     )
 
     private fun SharedPreferences.Editor.putOptionalLong(key: String, value: Long?): SharedPreferences.Editor =
@@ -65,5 +73,7 @@ class SharedPreferencesHeartbeatStore(context: Context) : HeartbeatStore {
         const val KEY_PENDING_ACTIVITY = "pending_activity"
         const val KEY_SENT_ACTIVITY = "sent_activity"
         const val KEY_SENT_DEADLINE = "sent_deadline"
+        const val KEY_SENT_DEADLINE_RELAXED = "sent_deadline_relaxed"
+        const val KEY_UNREPORTED_ACTIVITY = "unreported_activity"
     }
 }

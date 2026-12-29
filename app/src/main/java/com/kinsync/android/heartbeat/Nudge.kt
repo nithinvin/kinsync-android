@@ -2,6 +2,7 @@ package com.kinsync.android.heartbeat
 
 import com.kinsync.android.baseline.UsualDay
 import com.kinsync.android.pairing.PairingRepository
+import com.kinsync.android.vacation.VacationPeriod
 import java.time.Clock
 import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ class Nudge(
     private val repository: PairingRepository,
     private val store: HeartbeatStore,
     private val usualDay: suspend () -> UsualDay?,
+    private val vacations: suspend () -> List<VacationPeriod>,
     private val mayCollect: () -> Boolean,
     private val rules: CheckInRules,
     private val alarm: NudgeAlarm,
@@ -57,6 +59,7 @@ class Nudge(
         val plan = NudgePlan.of(
             state = if (isActive) state else HeartbeatState(),
             usualDay = usualDay(),
+            vacations = vacations(),
             rules = rules,
             now = now.instant(),
             zoneId = now.zone,

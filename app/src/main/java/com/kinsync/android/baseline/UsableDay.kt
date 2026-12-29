@@ -3,6 +3,8 @@ package com.kinsync.android.baseline
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventType
 import com.kinsync.android.usage.AppUsageInterval
+import com.kinsync.android.vacation.VacationPeriod
+import com.kinsync.android.vacation.includes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,11 +30,13 @@ object UsableDays {
 
     /**
      * Returns the usable days before [today], oldest first. Today is left out because it is not
-     * over yet. Days without an unlock and days with a recording gap in the morning are not usable.
+     * over yet. Vacation days, days without an unlock and days with a recording gap in the morning
+     * are not usable.
      */
     fun of(
         events: List<UnlockEvent>,
         appUsage: List<AppUsageInterval>,
+        vacations: List<VacationPeriod>,
         today: LocalDate,
         zoneId: ZoneId,
     ): List<UsableDay> {
@@ -41,7 +45,7 @@ object UsableDays {
             .mapValues { (_, intervals) -> intervals.minOf { it.startEpochMillis } }
         return events
             .groupBy { ElderDay.dateOf(it.timestampEpochMillis, zoneId) }
-            .filterKeys { it < today }
+            .filterKeys { it < today && !vacations.includes(it) }
             .filter { (date, dayEvents) -> !hasRecordingGap(dayEvents, firstAppStartByDate[date]) }
             .mapNotNull { (date, dayEvents) -> usableDayOrNull(date, dayEvents, zoneId) }
             .sortedBy { it.date }

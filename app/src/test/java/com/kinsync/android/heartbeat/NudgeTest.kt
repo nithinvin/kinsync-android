@@ -6,8 +6,10 @@ import com.kinsync.android.pairing.DeviceSession
 import com.kinsync.android.pairing.FakeSessionStore
 import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.vacation.VacationPeriod
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +27,7 @@ class NudgeTest {
     private var now = at("2027-01-18T07:05")
     private var usualDay: UsualDay? = UsualDay(240, 20, 180, 300, 30, setOf(7))
     private var mayCollect = true
+    private var vacations = emptyList<VacationPeriod>()
     private val sessions = FakeSessionStore(DeviceSession("p1", ProfileRole.ELDER, "Amma", "secret"))
     private val reported = HeartbeatState(
         profileId = "p1",
@@ -40,6 +43,7 @@ class NudgeTest {
         repository = PairingRepository(KinSyncApiClient("https://not-used.invalid"), sessions),
         store = store,
         usualDay = { usualDay },
+        vacations = { vacations },
         mayCollect = { mayCollect },
         rules = CheckInRules(),
         alarm = alarm,
@@ -151,5 +155,30 @@ class NudgeTest {
 
         assertEquals(NudgePhase.NONE, nudge.phase.value)
         assertEquals(at("2027-01-20T08:00"), alarm.at)
+    }
+
+    @Test
+    fun `in a vacation a late morning is fine and the question comes after 24 hours`() {
+        vacations = listOf(VacationPeriod(LocalDate.of(2027, 1, 18), LocalDate.of(2027, 1, 22)))
+        store.save(
+            reported.copy(
+                sentActivityEpochMillis = at("2027-01-18T20:00").toEpochMilli(),
+                sentDeadlineEpochMillis = at("2027-01-19T23:45").toEpochMilli(),
+                isSentDeadlineRelaxed = true,
+                unreportedActivityEpochMillis = at("2027-01-18T22:00").toEpochMilli(),
+            ),
+        )
+
+        assertAt("2027-01-19T12:00", NudgePhase.NONE, next = "2027-01-19T22:00")
+        assertAt("2027-01-19T22:00", NudgePhase.ASKING, next = "2027-01-19T22:30")
+        assertAt("2027-01-19T22:30", NudgePhase.MISSED, next = null)
+    }
+
+    @Test
+    fun `an offline vacation change already moves the question`() {
+        vacations = listOf(VacationPeriod(LocalDate.of(2027, 1, 19), LocalDate.of(2027, 1, 22)))
+        store.save(reported.copy(pendingActivityEpochMillis = at("2027-01-18T20:00").toEpochMilli()))
+
+        assertAt("2027-01-19T08:10", NudgePhase.NONE, next = "2027-01-19T20:00")
     }
 }

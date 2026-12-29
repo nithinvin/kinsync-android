@@ -15,6 +15,8 @@ import com.kinsync.android.movement.MovementEvent
 import com.kinsync.android.movement.MovementEventDao
 import com.kinsync.android.usage.AppUsageInterval
 import com.kinsync.android.usage.AppUsageIntervalDao
+import com.kinsync.android.vacation.VacationDao
+import com.kinsync.android.vacation.VacationPeriod
 
 @Database(
     entities = [
@@ -23,8 +25,9 @@ import com.kinsync.android.usage.AppUsageIntervalDao
         MovementEvent::class,
         ActivityTransitionRecord::class,
         Baseline::class,
+        VacationPeriod::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -38,6 +41,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun activityTransitionRecordDao(): ActivityTransitionRecordDao
 
     abstract fun baselineDao(): BaselineDao
+
+    abstract fun vacationDao(): VacationDao
 
     companion object {
         private const val DATABASE_NAME = "kinsync.db"

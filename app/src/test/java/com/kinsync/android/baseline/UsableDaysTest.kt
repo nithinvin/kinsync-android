@@ -3,6 +3,7 @@ package com.kinsync.android.baseline
 import com.kinsync.android.collector.UnlockEvent
 import com.kinsync.android.collector.UnlockEventType
 import com.kinsync.android.usage.AppUsageInterval
+import com.kinsync.android.vacation.VacationPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -25,8 +26,11 @@ class UsableDaysTest {
         endEpochMillis = millis(start) + 60_000L,
     )
 
-    private fun usableDays(events: List<UnlockEvent>, appUsage: List<AppUsageInterval> = emptyList()) =
-        UsableDays.of(events, appUsage, today, zone)
+    private fun usableDays(
+        events: List<UnlockEvent>,
+        appUsage: List<AppUsageInterval> = emptyList(),
+        vacations: List<VacationPeriod> = emptyList(),
+    ) = UsableDays.of(events, appUsage, vacations, today, zone)
 
     @Test
     fun normalDay_hasFirstUnlockCountAndHours() {
@@ -100,5 +104,16 @@ class UsableDaysTest {
         val days = usableDays(listOf(event("2026-12-09T07:00"), event("2026-12-07T07:00"), event("2026-12-08T07:00")))
 
         assertEquals(listOf(7, 8, 9), days.map { it.date.dayOfMonth })
+    }
+
+    @Test
+    fun vacationDays_areNotUsable() {
+        val days = usableDays(
+            events = (5..9).map { event("2026-12-0${it}T07:00") } + event("2026-12-09T02:00"),
+            vacations = listOf(VacationPeriod(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 8))),
+        )
+
+        assertEquals(listOf(5, 9), days.map { it.date.dayOfMonth })
+        assertEquals(listOf(1, 1), days.map { it.unlockCount })
     }
 }

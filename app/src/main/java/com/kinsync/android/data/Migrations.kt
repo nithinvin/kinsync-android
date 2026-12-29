@@ -73,5 +73,17 @@ object Migrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    /** Phase-3 P8: adds the vacations, so that their days can be left out of the baseline. */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `vacation_periods` (" +
+                    "`firstDay` TEXT NOT NULL, " +
+                    "`lastDay` TEXT NOT NULL, " +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
+            )
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

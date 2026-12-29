@@ -34,6 +34,8 @@ import com.kinsync.android.ui.summary.SummaryScreen
 import com.kinsync.android.ui.summary.SummaryViewModel
 import com.kinsync.android.ui.timeline.TimelineScreen
 import com.kinsync.android.ui.timeline.TimelineViewModel
+import com.kinsync.android.ui.vacation.VacationScreen
+import com.kinsync.android.ui.vacation.VacationViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -163,6 +165,7 @@ fun KinSyncApp(container: AppContainer) {
                 },
                 onOpenTimeline = { navController.navigate(KinSyncDestinations.TIMELINE) },
                 onOpenFamily = { navController.navigate(KinSyncDestinations.FAMILY) },
+                onOpenVacation = { navController.navigate(KinSyncDestinations.VACATION) },
                 onOpenDetails = { navController.navigate(KinSyncDestinations.DEBUG) },
             )
         }
@@ -190,6 +193,12 @@ fun KinSyncApp(container: AppContainer) {
                     isTestTiming = container.checkInRules.isTestTiming,
                 )
             }
+        }
+        composable(KinSyncDestinations.VACATION) {
+            VacationScreen(
+                viewModel = viewModel(factory = VacationViewModel.Factory(container)),
+                isTestTiming = container.checkInRules.isTestTiming,
+            )
         }
         composable(KinSyncDestinations.CAREGIVER_REGISTRATION) {
             val session by container.pairingRepository.session.collectAsState()

@@ -276,6 +276,40 @@
     <string name="nudge_thanks_not_sent">KinSync has noted that you are OK, but could not send it yet. It
         keeps trying.</string>
 
+    <string name="vacation_title">Vacation mode</string>
+    <string name="vacation_loading">Loading…</string>
+    <string name="vacation_offer">Going away, or are your days about to be different for a while?</string>
+    <string name="vacation_open">Plan a vacation</string>
+    <string name="vacation_open_change">Change or end it</string>
+    <string name="vacation_off">Vacation mode is off.</string>
+    <string name="vacation_on">Vacation mode is on until %1$s.</string>
+    <string name="vacation_planned">Planned from %1$s to %2$s.</string>
+    <string name="vacation_last_day_today">Today is the last day of your vacation. From tomorrow, KinSync
+        expects you at your usual time again.</string>
+    <string name="vacation_explanation">In vacation mode, KinSync does not mind when you get up. It asks
+        \"Everything OK?\" only when you have not used your phone for 24 hours, and then tells your family if
+        you do not answer.</string>
+    <string name="vacation_privacy">These dates stay on this phone. Your family does not see them in
+        KinSync.</string>
+    <string name="vacation_first_day">First day</string>
+    <string name="vacation_last_day">Last day</string>
+    <string name="vacation_day_earlier">Earlier</string>
+    <string name="vacation_day_later">Later</string>
+    <string name="vacation_move_description">%1$s: %2$s</string>
+    <plurals name="vacation_length">
+        <item quantity="one">%1$d day. Up to %2$d days are possible.</item>
+        <item quantity="other">%1$d days. Up to %2$d days are possible.</item>
+    </plurals>
+    <string name="vacation_turn_on">Turn on vacation mode</string>
+    <string name="vacation_save_dates">Save the new dates</string>
+    <string name="vacation_end">End it today</string>
+    <string name="vacation_cancel">Cancel the vacation</string>
+    <string name="vacation_not_delivered">KinSync could not send this to its server yet. It keeps trying.
+        Until then, the time from before this change still counts for your family. Please check the internet
+        connection.</string>
+    <string name="vacation_not_protected">KinSync does not tell your family anything yet, with or without
+        vacation mode. \"My family\" shows what is missing.</string>
+
     <string name="monitoring_notification_title">KinSync is watching over you</string>
     <string name="monitoring_notification_body">Passively noting phone activity on this device.</string>
     <string name="monitoring_notification_channel_name">KinSync Monitoring</string>

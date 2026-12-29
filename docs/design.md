@@ -45,12 +45,13 @@ com.kinsync.android
 │                              models and name rules
 ├── heartbeat/                 Check-in deadline and heartbeat (FR-7.2): deadline rule, sender, state store,
 │                              retry worker, status shown to the elder
+├── vacation/                  Vacation mode (FR-4.7): dates in Room, allowed limits, planner
 ├── alerts/                    Caregiver only: push address, Firebase service, alert notifications (FR-5)
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
 ├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing,
 │                              heartbeat, alerts)
 └── ui/                        Compose screens (role selection, onboarding, family and caregiver
-                               pairing, alerts, "Your day so far" summary, "My day"
+                               pairing, vacation mode, alerts, "Your day so far" summary, "My day"
                                timeline, debug list),
                                shared helpers in ui/common, theme, nav
 ```
@@ -178,6 +179,18 @@ com.kinsync.android
 - **Short test times:** `-PKINSYNC_TEST_WINDOW_MINUTES=2` ends the window two minutes after every activity.
   Release builds ignore it, and "My family" says that it is a test version. Never leave such a build
   on a phone that is really used.
+- **Vacation mode** (Phase-3 P8, rules in ADR-0007) has no switch: every rule asks whether a date lies in a
+  `VacationPeriod`, so it starts and ends by itself, also while the app is closed.
+  - `CheckInRules.after` looks at the day after the activity. If it is a vacation day, the relaxed limit
+    applies: a question after 24 hours without activity.
+  - The backend gets a new deadline at most every 3 hours, apart from the first activity of a day. Activity in
+    between is kept in `HeartbeatState.unreportedActivityEpochMillis`, so the 24 hours count from the last
+    real activity.
+  - `VacationPlanner` stores a change first and then reports the tap. Without a connection the usual retry
+    delivers it, and the screen says that the server does not know yet.
+  - `UsableDays` leaves vacation days out. If too few days are left to calculate a usual day,
+    `BaselineUpdater` keeps the one it has.
+  - With a short test window, the relaxed limit is three times that window.
 - **Alerts for the caregiver** (Phase-3 P7). The backend pushes through Firebase Cloud Messaging.
   - While KinSync is not on screen, Google Play services shows the notification, even if the process has
     ended. While it is on screen, `FamilyMessagingService` shows it. Both use the alert id as tag, so an

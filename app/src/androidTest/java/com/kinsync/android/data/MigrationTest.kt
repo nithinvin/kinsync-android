@@ -126,10 +126,33 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To5_phaseOnePhoneReachesTheLatestSchema() {
+    fun migrate5To6_addsVacationTableAndKeepsTheBaseline() {
+        helper.createDatabase(TEST_DB, 5).apply {
+            insert(
+                "baseline",
+                SQLiteDatabase.CONFLICT_FAIL,
+                ContentValues().apply {
+                    put("id", 1)
+                    put("computedAtEpochMillis", 1_760_000_000_000L)
+                    put("usableDayCount", 14)
+                },
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(TEST_DB, 6, true, Migrations.MIGRATION_5_6)
+        migrated.query("SELECT usableDayCount FROM baseline").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(14, cursor.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun migrate1To6_phaseOnePhoneReachesTheLatestSchema() {
         helper.createDatabase(TEST_DB, 1).close()
 
-        helper.runMigrationsAndValidate(TEST_DB, 5, true, *Migrations.ALL).close()
+        helper.runMigrationsAndValidate(TEST_DB, 6, true, *Migrations.ALL).close()
     }
 
     private companion object {

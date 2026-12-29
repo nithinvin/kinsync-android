@@ -5,6 +5,8 @@ import com.kinsync.android.collector.UnlockEventDao
 import com.kinsync.android.collector.UnlockEventType
 import com.kinsync.android.usage.AppUsageInterval
 import com.kinsync.android.usage.AppUsageIntervalDao
+import com.kinsync.android.vacation.FakeVacationDao
+import com.kinsync.android.vacation.VacationPeriod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -24,6 +26,7 @@ class BaselineUpdaterTest {
     private val unlocks = mutableListOf<UnlockEvent>()
     private val appUsage = mutableListOf<AppUsageInterval>()
     private val baselineDao = FakeBaselineDao()
+    private val vacationDao = FakeVacationDao()
 
     private val updater = BaselineUpdater(
         unlockEventDao = object : UnlockEventDao {
@@ -39,6 +42,7 @@ class BaselineUpdaterTest {
                 flowOf(appUsage.filter { it.endEpochMillis > fromEpochMillis && it.startEpochMillis < toEpochMillis })
             override suspend fun count(): Int = error("not used")
         },
+        vacationDao = vacationDao,
         baselineDao = baselineDao,
         clock = { Clock.fixed(now, zone) },
     )
@@ -109,5 +113,44 @@ class BaselineUpdaterTest {
         updater.update()
 
         assertEquals(7, baselineDao.stored.value?.usableDayCount)
+    }
+
+    private fun vacationDaysAgo(first: Long, last: Long) =
+        VacationPeriod(LocalDate.of(2026, 12, 31).minusDays(first), LocalDate.of(2026, 12, 31).minusDays(last))
+
+    @Test
+    fun vacation_isLeftOutAndEarlierDaysCountInstead() = runTest {
+        unlockOnDaysAgo(1..5, hour = 11)
+        unlockOnDaysAgo(6..20, hour = 7)
+        vacationDao.save(vacationDaysAgo(first = 5, last = 1))
+
+        updater.update()
+
+        assertEquals(14, baselineDao.stored.value?.usableDayCount)
+        assertEquals(240, baselineDao.stored.value?.usualDay?.firstUnlockMinute)
+        assertEquals(0, baselineDao.stored.value?.usualDay?.firstUnlockSpreadMinutes)
+    }
+
+    @Test
+    fun learnedUsualDay_staysWhenTooFewDaysAreLeft() = runTest {
+        unlockOnDaysAgo(1..20, hour = 7)
+        updater.update()
+        val learned = baselineDao.stored.value
+
+        vacationDao.save(vacationDaysAgo(first = 28, last = 15))
+        vacationDao.save(vacationDaysAgo(first = 14, last = 1))
+        updater.update()
+
+        assertEquals(learned, baselineDao.stored.value)
+    }
+
+    @Test
+    fun vacationsOlderThanTheLookBack_areDeleted() = runTest {
+        vacationDao.save(vacationDaysAgo(first = 40, last = 31))
+        vacationDao.save(vacationDaysAgo(first = 33, last = 30))
+
+        updater.update()
+
+        assertEquals(listOf(LocalDate.of(2026, 12, 1)), vacationDao.periods.value.map { it.lastDay })
     }
 }

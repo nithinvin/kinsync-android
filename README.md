@@ -33,6 +33,8 @@ This repo's own docs cover what's specific to the Android client:
   more after the 30-minute grace period (P6).
 - 🟡 Family alert: a caregiver gets a push when a check-in is missed, sees all open alerts and can mark
   them as resolved for the whole family (P7).
+- 🟡 Vacation mode: for up to 14 days the elder is asked only after 24 hours without activity, and those
+  days do not change the usual day (P8).
 
 Steps: kinsync-docs
 [`plan/phase-3.md` §4](https://github.com/nithinvin/kinsync-docs/blob/main/plan/phase-3.md).

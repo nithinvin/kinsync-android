@@ -46,4 +46,17 @@ class CheckInStatusTest {
     fun `a heartbeat of an earlier registration does not count`() {
         assertEquals(CheckInStatus.WaitingForActivity, status(ready, delivered, profileId = "p2"))
     }
+
+    @Test
+    fun `in a vacation the elder is overdue 24 hours after the latest activity`() {
+        val day = 24 * 60 * 60_000L
+        val relaxed = delivered.copy(
+            sentDeadlineEpochMillis = 100 + day + (3 * 60 + 45) * 60_000L,
+            isSentDeadlineRelaxed = true,
+            unreportedActivityEpochMillis = 5_000,
+        )
+
+        assertEquals(CheckInStatus.Delivered::class, status(ready, relaxed, now = 5_000 + day - 1)::class)
+        assertEquals(CheckInStatus.Overdue(100), status(ready, relaxed, now = 5_000 + day))
+    }
 }

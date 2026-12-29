@@ -31,7 +31,7 @@ class SharedPreferencesHeartbeatStoreTest {
 
     @Test
     fun savedState_survivesAppRestart() {
-        val full = HeartbeatState("p1", 7, 100, 200, 300)
+        val full = HeartbeatState("p1", 7, 100, 200, 300, isSentDeadlineRelaxed = true, unreportedActivityEpochMillis = 250)
         SharedPreferencesHeartbeatStore(context).save(full)
 
         assertEquals(full, SharedPreferencesHeartbeatStore(context).state.value)

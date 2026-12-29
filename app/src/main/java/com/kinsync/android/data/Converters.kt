@@ -4,6 +4,7 @@ import androidx.room.TypeConverter
 import com.kinsync.android.activityrecognition.CoarseActivity
 import com.kinsync.android.activityrecognition.TransitionKind
 import com.kinsync.android.collector.UnlockEventType
+import java.time.LocalDate
 
 class Converters {
     @TypeConverter
@@ -31,6 +32,13 @@ class Converters {
     @TypeConverter
     fun toHours(value: String): Set<Int> =
         value.split(HOUR_SEPARATOR).filter { it.isNotEmpty() }.map { it.toInt() }.toSet()
+
+    /** Dates are stored as "2027-01-21", so their order as text is their order in time. */
+    @TypeConverter
+    fun fromDate(value: LocalDate): String = value.toString()
+
+    @TypeConverter
+    fun toDate(value: String): LocalDate = LocalDate.parse(value)
 
     private companion object {
         const val HOUR_SEPARATOR = ","

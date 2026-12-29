@@ -5,8 +5,8 @@ import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
 import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.vacation.VacationPeriod
 import java.time.Clock
-import java.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -16,14 +16,15 @@ enum class HeartbeatOutcome { DONE, RETRY_LATER }
 /**
  * Tells the backend that the elder was active and by when the next activity is expected (FR-7.2).
  *
- * Only [onActivity] can start a heartbeat, and it must be called for real activity of a person
- * only (ADR-0007). [sendPending] just repeats a heartbeat that was not delivered; it never makes a
+ * Only [onActivity] and [onVacationChange] can start a heartbeat, and they must be called for real
+ * activity of a person only (ADR-0007). [sendPending] just repeats a heartbeat that was not delivered; it never makes a
  * new one, because a phone that reports by itself would hide an emergency.
  */
 class HeartbeatSender(
     private val repository: PairingRepository,
     private val store: HeartbeatStore,
     private val usualDay: suspend () -> UsualDay?,
+    private val vacations: suspend () -> List<VacationPeriod>,
     private val mayCollect: () -> Boolean,
     private val rules: CheckInRules = CheckInRules(),
     /** Asked every time, because the phone's time zone can change while the app runs. */
@@ -31,12 +32,25 @@ class HeartbeatSender(
 ) {
     private val mutex = Mutex()
 
-    /** Sends the first activity of each of the elder's days, and any activity after a nudge. */
-    suspend fun onActivity(activityEpochMillis: Long): HeartbeatOutcome = mutex.withLock {
+    /** Reports activity if it says something new, see [CheckInRules.isWorthReporting]. */
+    suspend fun onActivity(activityEpochMillis: Long): HeartbeatOutcome =
+        report(activityEpochMillis, isAlwaysReported = false)
+
+    /** The elder has just changed the vacation: the deadline that the backend holds may be wrong now. */
+    suspend fun onVacationChange(tappedAtEpochMillis: Long): HeartbeatOutcome =
+        report(tappedAtEpochMillis, isAlwaysReported = true)
+
+    private suspend fun report(activityEpochMillis: Long, isAlwaysReported: Boolean): HeartbeatOutcome = mutex.withLock {
         val profileId = registeredElderId() ?: return HeartbeatOutcome.DONE
         if (usualDay() == null) return HeartbeatOutcome.DONE
         val state = stateFor(profileId)
-        if (!rules.isWorthReporting(activityEpochMillis, state, clock().zone)) return HeartbeatOutcome.DONE
+        if (!isAlwaysReported && !rules.isWorthReporting(activityEpochMillis, state, clock().zone)) {
+            if (state.isSentDeadlineRelaxed) {
+                // The backend need not know, but the 24 hours until the question start again.
+                store.save(state.copy(unreportedActivityEpochMillis = activityEpochMillis))
+            }
+            return HeartbeatOutcome.DONE
+        }
 
         store.save(state.copy(pendingActivityEpochMillis = activityEpochMillis))
         deliver(profileId)
@@ -52,8 +66,8 @@ class HeartbeatSender(
         val activity = state.pendingActivityEpochMillis ?: return HeartbeatOutcome.DONE
         val usualDay = usualDay() ?: return HeartbeatOutcome.DONE
         val now = clock()
-        val deadline = rules.after(activity, usualDay, now.zone).deadline
-        if (!deadline.isAfter(now.instant())) {
+        val times = rules.after(activity, usualDay, vacations(), now.zone)
+        if (!times.deadline.isAfter(now.instant())) {
             // Too late to be useful: only new activity can say that the elder is well.
             store.save(state.copy(pendingActivityEpochMillis = null))
             return HeartbeatOutcome.DONE
@@ -61,9 +75,9 @@ class HeartbeatSender(
 
         val attempt = state.copy(profileId = profileId, sequence = state.sequence + 1)
         store.save(attempt)
-        return when (val result = repository.sendHeartbeat(attempt.sequence, deadline)) {
+        return when (val result = repository.sendHeartbeat(attempt.sequence, times.deadline)) {
             is ApiResult.Success -> {
-                store.save(attempt.delivered(activity, deadline))
+                store.save(attempt.delivered(activity, times))
                 HeartbeatOutcome.DONE
             }
             // The registration is gone, so there is nobody to report to any more.
@@ -75,10 +89,12 @@ class HeartbeatSender(
         }
     }
 
-    private fun HeartbeatState.delivered(activityEpochMillis: Long, deadline: Instant) = copy(
+    private fun HeartbeatState.delivered(activityEpochMillis: Long, times: CheckInTimes) = copy(
         pendingActivityEpochMillis = null,
         sentActivityEpochMillis = activityEpochMillis,
-        sentDeadlineEpochMillis = deadline.toEpochMilli(),
+        sentDeadlineEpochMillis = times.deadline.toEpochMilli(),
+        isSentDeadlineRelaxed = times.isRelaxed,
+        unreportedActivityEpochMillis = null,
     )
 
     private fun registeredElderId(): String? {

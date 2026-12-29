@@ -24,6 +24,7 @@ import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.usage.AppUsageCollector
 import com.kinsync.android.usage.SharedPreferencesAppUsageCursorStore
 import com.kinsync.android.usage.UsageStatsManagerEventSource
+import com.kinsync.android.vacation.VacationPlanner
 import kotlinx.coroutines.flow.first
 
 /**
@@ -43,6 +44,7 @@ interface AppContainer {
     val pushTokenSender: PushTokenSender
     val appUsageCollector: AppUsageCollector
     val baselineUpdater: BaselineUpdater
+    val vacationPlanner: VacationPlanner
 }
 
 class DefaultAppContainer(private val appContext: Context) : AppContainer {
@@ -76,6 +78,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             repository = pairingRepository,
             store = heartbeatStore,
             usualDay = { database.baselineDao().observe().first()?.usualDay },
+            vacations = { database.vacationDao().observeAll().first() },
             mayCollect = { consentManager.currentState().canCollect },
             rules = checkInRules,
         )
@@ -90,6 +93,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             repository = pairingRepository,
             store = heartbeatStore,
             usualDay = { database.baselineDao().observe().first()?.usualDay },
+            vacations = { database.vacationDao().observeAll().first() },
             mayCollect = { consentManager.currentState().canCollect },
             rules = checkInRules,
             alarm = SystemNudgeAlarm(appContext),
@@ -117,7 +121,15 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
         BaselineUpdater(
             unlockEventDao = database.unlockEventDao(),
             appUsageIntervalDao = database.appUsageIntervalDao(),
+            vacationDao = database.vacationDao(),
             baselineDao = database.baselineDao(),
+        )
+    }
+
+    override val vacationPlanner: VacationPlanner by lazy {
+        VacationPlanner(
+            dao = database.vacationDao(),
+            reportChange = activityReporter::reportVacationChange,
         )
     }
 }
