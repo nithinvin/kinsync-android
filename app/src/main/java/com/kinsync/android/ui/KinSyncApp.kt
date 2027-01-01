@@ -1,11 +1,15 @@
 package com.kinsync.android.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,8 +20,11 @@ import com.kinsync.android.collector.MonitoringService
 import com.kinsync.android.pairing.ProfileRole
 import com.kinsync.android.pairing.WithdrawalWorker
 import com.kinsync.android.ui.alerts.AlertsViewModel
+import com.kinsync.android.ui.common.AppPage
 import com.kinsync.android.ui.debug.DebugEventListScreen
 import com.kinsync.android.ui.debug.DebugViewModel
+import com.kinsync.android.ui.home.ElderHome
+import com.kinsync.android.ui.home.ElderMenu
 import com.kinsync.android.ui.onboarding.ActivityRecognitionScreen
 import com.kinsync.android.ui.onboarding.BatteryOptimizationScreen
 import com.kinsync.android.ui.onboarding.ConsentScreen
@@ -36,6 +43,7 @@ import com.kinsync.android.ui.timeline.TimelineScreen
 import com.kinsync.android.ui.timeline.TimelineViewModel
 import com.kinsync.android.ui.vacation.VacationScreen
 import com.kinsync.android.ui.vacation.VacationViewModel
+import com.kinsync.android.ui.vacation.observeCurrentVacation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -57,7 +65,7 @@ fun KinSyncApp(container: AppContainer) {
     // Installing an app update stops the monitoring service. Opening the app restarts it when
     // the elder has already consented and finished onboarding (starting it twice is harmless).
     LaunchedEffect(Unit) {
-        if (startDestination == KinSyncDestinations.SUMMARY) {
+        if (startDestination == KinSyncDestinations.FAMILY) {
             MonitoringService.start(context)
         }
         if (container.pairingRepository.isWithdrawing.value) {
@@ -74,6 +82,12 @@ fun KinSyncApp(container: AppContainer) {
                 WithdrawalWorker.enqueue(context)
             }
         }
+        Unit
+    }
+
+    val confirmOk = {
+        val answeredAt = System.currentTimeMillis()
+        coroutineScope.launch { container.activityReporter.report(answeredAt) }
         Unit
     }
 
@@ -100,12 +114,12 @@ fun KinSyncApp(container: AppContainer) {
                 onAgree = {
                     val next = KinSyncDestinations.afterConsentFor(consentState)
                     coroutineScope.launch { container.consentManager.grantConsent() }
-                    if (next == KinSyncDestinations.SUMMARY) {
+                    if (next == KinSyncDestinations.FAMILY) {
                         // Re-consent: permissions are already granted, so resume collection.
                         MonitoringService.start(context)
                     }
                     navController.navigate(next) {
-                        if (next == KinSyncDestinations.SUMMARY) {
+                        if (next == KinSyncDestinations.FAMILY) {
                             popUpTo(KinSyncDestinations.CONSENT) { inclusive = true }
                         }
                     }
@@ -124,7 +138,7 @@ fun KinSyncApp(container: AppContainer) {
                     val next = KinSyncDestinations.afterActivityRecognitionFor(
                         container.consentManager.currentState(),
                     )
-                    if (next == KinSyncDestinations.SUMMARY) {
+                    if (next == KinSyncDestinations.FAMILY) {
                         // Opened from the summary or debug screen: register for activity
                         // transitions now that the permission may be on (starting the service
                         // twice is harmless).
@@ -141,7 +155,7 @@ fun KinSyncApp(container: AppContainer) {
                 onContinue = {
                     coroutineScope.launch { container.consentManager.completeOnboarding() }
                     MonitoringService.start(context)
-                    navController.navigate(KinSyncDestinations.SUMMARY) {
+                    navController.navigate(KinSyncDestinations.FAMILY) {
                         // Onboarding is over: "back" must not return to it or to the role choice.
                         popUpTo(0) { inclusive = true }
                     }
@@ -156,17 +170,10 @@ fun KinSyncApp(container: AppContainer) {
             SummaryScreen(
                 viewModel = summaryViewModel,
                 nudgePhase = nudgePhase,
-                onConfirmOk = {
-                    val answeredAt = System.currentTimeMillis()
-                    coroutineScope.launch { container.activityReporter.report(answeredAt) }
-                },
+                onConfirmOk = confirmOk,
                 onAllowActivityRecognition = {
                     navController.navigate(KinSyncDestinations.ACTIVITY_RECOGNITION)
                 },
-                onOpenTimeline = { navController.navigate(KinSyncDestinations.TIMELINE) },
-                onOpenFamily = { navController.navigate(KinSyncDestinations.FAMILY) },
-                onOpenVacation = { navController.navigate(KinSyncDestinations.VACATION) },
-                onOpenDetails = { navController.navigate(KinSyncDestinations.DEBUG) },
             )
         }
         composable(KinSyncDestinations.TIMELINE) {
@@ -178,20 +185,44 @@ fun KinSyncApp(container: AppContainer) {
         composable(KinSyncDestinations.FAMILY) {
             val session by container.pairingRepository.session.collectAsState()
             val isWithdrawing by container.pairingRepository.isWithdrawing.collectAsState()
-            if (isWithdrawing) {
-                DisconnectingScreen(onRetry = { WithdrawalWorker.enqueue(context) })
-            } else if (session?.role != ProfileRole.ELDER) {
-                RegistrationScreen(
-                    role = ProfileRole.ELDER,
-                    viewModel = viewModel(
-                        factory = RegistrationViewModel.Factory(ProfileRole.ELDER, container.pairingRepository),
-                    ),
+            val nudgePhase by container.nudge.phase.collectAsState()
+            val vacation by remember { observeCurrentVacation(container.database.vacationDao()) }
+                .collectAsState(initial = null)
+            val openVacation = { navController.navigate(KinSyncDestinations.VACATION) }
+            val menu = @Composable {
+                ElderMenu(
+                    onOpenSummary = { navController.navigate(KinSyncDestinations.SUMMARY) },
+                    onOpenTimeline = { navController.navigate(KinSyncDestinations.TIMELINE) },
+                    onOpenVacation = openVacation,
+                    onOpenDetails = { navController.navigate(KinSyncDestinations.DEBUG) },
                 )
-            } else {
-                FamilyScreen(
-                    viewModel = viewModel(factory = FamilyViewModel.Factory(container)),
-                    isTestTiming = container.checkInRules.isTestTiming,
-                )
+            }
+            ElderHome(
+                nudgePhase = nudgePhase,
+                onConfirmOk = confirmOk,
+                vacation = vacation,
+                onOpenVacation = openVacation,
+            ) {
+                if (!isWithdrawing && session?.role == ProfileRole.ELDER) {
+                    FamilyScreen(
+                        viewModel = viewModel(factory = FamilyViewModel.Factory(container)),
+                        isTestTiming = container.checkInRules.isTestTiming,
+                        menu = menu,
+                    )
+                } else {
+                    if (isWithdrawing) {
+                        DisconnectingScreen(onRetry = { WithdrawalWorker.enqueue(context) })
+                    } else {
+                        RegistrationScreen(
+                            role = ProfileRole.ELDER,
+                            viewModel = viewModel(
+                                factory = RegistrationViewModel.Factory(ProfileRole.ELDER, container.pairingRepository),
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    menu()
+                }
             }
         }
         composable(KinSyncDestinations.VACATION) {
@@ -209,12 +240,14 @@ fun KinSyncApp(container: AppContainer) {
                     }
                 }
             }
-            RegistrationScreen(
-                role = ProfileRole.CAREGIVER,
-                viewModel = viewModel(
-                    factory = RegistrationViewModel.Factory(ProfileRole.CAREGIVER, container.pairingRepository),
-                ),
-            )
+            AppPage {
+                RegistrationScreen(
+                    role = ProfileRole.CAREGIVER,
+                    viewModel = viewModel(
+                        factory = RegistrationViewModel.Factory(ProfileRole.CAREGIVER, container.pairingRepository),
+                    ),
+                )
+            }
         }
         composable(KinSyncDestinations.CAREGIVER) {
             val session by container.pairingRepository.session.collectAsState()

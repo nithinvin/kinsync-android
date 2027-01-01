@@ -89,11 +89,13 @@
     <string name="summary_time_earlier_day">%1$s, %2$s</string>
     <string name="summary_updated_note">App use is added up about every 15 minutes, so the last
         few minutes may be missing. Time on the home screen is not counted.</string>
-    <string name="summary_open_family">My family</string>
-    <string name="summary_open_details">See everything KinSync recorded</string>
-    <string name="summary_open_timeline">My day, hour by hour</string>
+
+    <string name="home_open_timeline">My day, hour by hour</string>
+    <string name="home_open_details">See everything KinSync recorded</string>
 
     <string name="timeline_title">My day</string>
+    <string name="timeline_intro">Signs that you are active: using your phone, walking, or your phone
+        moving. These details stay on this phone.</string>
     <string name="timeline_loading">Putting your day together…</string>
     <string name="timeline_today">Today, %1$s</string>
     <string name="timeline_previous_day">‹ Day before</string>
@@ -203,8 +205,9 @@
         sent.</string>
 
     <string name="family_title">My family</string>
-    <string name="family_connected_title">Connected to you</string>
-    <string name="family_connected_none">No one yet.</string>
+    <string name="family_connected_title">Here for you</string>
+    <string name="family_connect_title">Connect someone in your family</string>
+    <string name="family_connect_body">KinSync can then tell them if you may need help.</string>
     <string name="family_intro">To connect someone, get a code and read it to them. They type it into
         KinSync on their own phone.</string>
     <string name="family_show_code">Get a code</string>
@@ -225,19 +228,18 @@
         keeps trying. Please check the internet connection.</string>
     <string name="check_in_delivered">You were active: %1$s\nExpected again by: %2$s</string>
     <string name="check_in_overdue">You were last active: %1$s\nKinSync is waiting for a sign from you.
-        Please go back and tap \"I\'m OK\".</string>
+        Please tap \"I\'m OK\".</string>
     <string name="check_in_notifications_off">Notifications are off for KinSync. It cannot ask you first
         before your family is told. Please allow them in Settings, Apps, KinSync.</string>
     <string name="check_in_test_timing">Test version: all waiting times are only a few minutes.</string>
     <string name="withdrawal_pending">KinSync is telling its server to disconnect your family. This
         needs the internet. Until it is done, your family could still get a message about you.</string>
 
-    <string name="caregiver_title">People you look after</string>
-    <string name="caregiver_connected_title">Connected to you</string>
-    <string name="caregiver_connected_none">No one yet.</string>
+    <string name="caregiver_title">People you care for</string>
+    <string name="caregiver_connected_none">No one is connected yet.</string>
     <string name="caregiver_just_connected">You are now connected to %1$s.</string>
     <string name="caregiver_code_title">Connect someone</string>
-    <string name="caregiver_code_body">Ask them to open KinSync on their phone, tap \"My family\" and
+    <string name="caregiver_code_body">Ask them to open KinSync on their phone, tap \"Get a code\" and
         read you the 6-digit code.</string>
     <string name="caregiver_code_label">6-digit code</string>
     <string name="caregiver_connect">Connect</string>
@@ -285,8 +287,6 @@
 
     <string name="vacation_title">Vacation mode</string>
     <string name="vacation_loading">Loading…</string>
-    <string name="vacation_offer">Going away, or are your days about to be different for a while?</string>
-    <string name="vacation_open">Plan a vacation</string>
     <string name="vacation_open_change">Change or end it</string>
     <string name="vacation_off">Vacation mode is off.</string>
     <string name="vacation_on">Vacation mode is on until %1$s.</string>

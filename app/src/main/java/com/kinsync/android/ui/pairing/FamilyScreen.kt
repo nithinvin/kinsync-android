@@ -2,12 +2,9 @@ package com.kinsync.android.ui.pairing
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +39,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The elder's family: who is connected, and a code to connect someone new. */
+/** The elder's family: who is connected, and a code to connect someone new. [menu] leads to the other pages. */
 @Composable
-fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean) {
+fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean, menu: @Composable () -> Unit) {
     val state by viewModel.state.collectAsState()
     val checkInStatus by viewModel.checkInStatus.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -62,6 +59,7 @@ fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean) {
         onRequestCode = viewModel::requestCode,
         areNotificationsOn = areNotificationsOn,
         isTestTiming = isTestTiming,
+        menu = menu,
     )
 }
 
@@ -73,26 +71,13 @@ fun FamilyContent(
     areNotificationsOn: Boolean = true,
     isTestTiming: Boolean = false,
     zoneId: ZoneId = ZoneId.systemDefault(),
+    menu: @Composable () -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.family_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
-        PeopleCard(
-            title = stringResource(R.string.family_connected_title),
-            emptyText = stringResource(R.string.family_connected_none),
-            people = state.caregivers,
-            failure = state.listFailure,
-        )
+        CaregiversCard(people = state.caregivers, failure = state.listFailure)
         Spacer(Modifier.height(16.dp))
-        if (checkInStatus != null) {
-            CheckInCard(checkInStatus, zoneId, areNotificationsOn, isTestTiming)
-            Spacer(Modifier.height(16.dp))
-        }
         if (state.justConnected != null) {
             Text(
                 stringResource(R.string.family_just_connected, state.justConnected),
@@ -101,6 +86,27 @@ fun FamilyContent(
             )
             Spacer(Modifier.height(16.dp))
         }
+        if (checkInStatus != null) {
+            CheckInCard(checkInStatus, zoneId, areNotificationsOn, isTestTiming)
+            Spacer(Modifier.height(16.dp))
+        }
+        // Without a family the code comes first; later the elder rarely needs another one.
+        if (state.caregivers?.isEmpty() == true) {
+            ConnectSection(state, onRequestCode, zoneId)
+            Spacer(Modifier.height(24.dp))
+            menu()
+        } else {
+            menu()
+            Spacer(Modifier.height(24.dp))
+            ConnectSection(state, onRequestCode, zoneId)
+        }
+    }
+}
+
+/** The way to connect a caregiver: an offer, the code, or why there is none. */
+@Composable
+private fun ConnectSection(state: FamilyUiState, onRequestCode: () -> Unit, zoneId: ZoneId) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         when {
             state.code != null -> {
                 CodeCard(state.code, zoneId)

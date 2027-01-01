@@ -102,6 +102,13 @@ class TimelineContentTest {
     }
 
     @Test
+    fun intro_saysWhatTheListMeans() {
+        show(state = null)
+
+        composeRule.onNodeWithText(text(R.string.timeline_intro)).assertIsDisplayed()
+    }
+
+    @Test
     fun typicalDay_listsSessionsActivityAndMovement() {
         show(state())
 

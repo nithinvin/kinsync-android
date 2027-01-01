@@ -22,9 +22,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class FamilyUiState(
     /** The linked caregivers; null until the list was loaded once. */
@@ -67,7 +69,12 @@ class FamilyViewModel(
     suspend fun keepUpToDate() {
         while (true) {
             refresh()
-            delay(REFRESH_INTERVAL_MILLIS)
+            if (_state.value.code == null) {
+                // This is the main page, so it may stay open for long: ask often only while a code is shown.
+                withTimeoutOrNull(IDLE_REFRESH_INTERVAL_MILLIS) { _state.first { it.code != null } }
+            } else {
+                delay(CODE_REFRESH_INTERVAL_MILLIS)
+            }
         }
     }
 
@@ -118,7 +125,8 @@ class FamilyViewModel(
         if (code != null && code.isExpiredAt(now())) copy(code = null, hasCodeExpired = true) else this
 
     private companion object {
-        const val REFRESH_INTERVAL_MILLIS = 5_000L
+        const val CODE_REFRESH_INTERVAL_MILLIS = 5_000L
+        const val IDLE_REFRESH_INTERVAL_MILLIS = 30_000L
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 

@@ -53,7 +53,7 @@ com.kinsync.android
 │                              heartbeat, alerts)
 └── ui/                        Compose screens (role selection, onboarding, family and caregiver
                                pairing, vacation mode, alerts, "Your day so far" summary, "My day"
-                               timeline, debug list),
+                               timeline, debug list), the elder's main page in ui/home,
                                shared helpers in ui/common, theme, nav
 ```
 
@@ -97,7 +97,13 @@ com.kinsync.android
 - **Charging** (Phase-3) stores only when it started and stopped, not the battery level or the kind of
   charger. `MonitoringService` registers `ChargingEventReceiver`, and events are recorded only while
   `ConsentState.canCollect` is true. It is never reported as activity: power can come back without a person.
-- **"Your day so far" is the main screen** (Phase-2 M5). It shows the first unlock and the
+- **"My family" is the elder's main page** (Phase-3 P12; before that it was "Your day so far"). `ElderHome`
+  puts an open "Everything OK?" question first, then a vacation that is on or planned, then the
+  family, and `ElderMenu` leads to every other page. The question, the vacation and the menu are also there
+  before a name is entered and while the family is being disconnected.
+  - `AppPage` gives the main pages of both roles the same header, the heart of the app icon and the name.
+    It also does the scrolling, so what is inside it must not scroll by itself.
+- **"Your day so far"** (Phase-2 M5) shows the first unlock and the
   number of unlocks (`USER_PRESENT` only; the screen also turns on for notifications), screen
   time, the three most used apps, when the phone last moved, and the time spent still, walking
   and in a vehicle. All numbers come from plain-Kotlin functions in `summary/` with JVM tests.
@@ -107,9 +113,7 @@ com.kinsync.android
   transitions from the last one before midnight; a repeated ENTER is ignored and an activity
   still in progress counts until now. The screen refreshes once a minute. The debug list stays
   one tap away ("See everything KinSync recorded") and keeps "Stop monitoring".
-- **"My day" timeline** (Phase-2 M6) opens from the summary ("My day, hour by hour"). The
-  summary stays the main screen, because it answers "how is the day going" faster than a
-  timeline. The timeline shows one day at a time; "Day before" and "Day after" pick the day
+- **"My day" timeline** (Phase-2 M6) opens from the main page ("My day, hour by hour"). It shows one day at a time; "Day before" and "Day after" pick the day
   (never past today). At the top, a 24-hour band has one lane each for phone use, activity and
   movement, with a "now" line for today. Below it, a list in time order says the same in words.
   All of it is built by plain-Kotlin functions in `timeline/` with JVM tests:
@@ -155,8 +159,8 @@ com.kinsync.android
 - **Nothing is sent before the elder connects family.** The elder's phone registers at the backend
   only when a name is entered under "My family". `PairingRepository` is the only user of
   `KinSyncApiClient`, which sends the role, the name and pairing codes.
-  - While "My family" is visible it loads the list every 5 seconds, so the code disappears as soon
-    as a caregiver has used it. It stops when the screen is hidden.
+  - While "My family" is visible it loads the list every 30 seconds, and every 5 seconds while a code is
+    shown, so the code disappears as soon as a caregiver has used it. It stops when the screen is hidden.
   - If the backend answers `401`, the registration is removed and the person enters a name again.
 - **The device token is encrypted with an Android Keystore key** (`KeystoreCipher`, AES-256-GCM) and
   kept in app-private preferences. `EncryptedSharedPreferences` was not used because Google has
@@ -177,7 +181,7 @@ com.kinsync.android
   - The alarm is set again whenever `MonitoringService` starts.
   - Unlocking the phone answers it. So does the "I'm OK" button, even while the phone is locked with a
     PIN, or a tap anywhere on the notification once the phone is unlocked. Without a PIN, Android 10
-    wants two taps on the lock screen. The main screen shows the same question.
+    wants two taps on the lock screen. The main page and "Your day so far" show the same question.
 - **The unlock after a reboot** happens before Android starts any app. `BootCompletedReceiver` counts it
   only if the phone has a PIN, pattern or password and is not locked at that moment.
 - **Short test times:** `-PKINSYNC_TEST_WINDOW_MINUTES=2` ends the window two minutes after every activity.

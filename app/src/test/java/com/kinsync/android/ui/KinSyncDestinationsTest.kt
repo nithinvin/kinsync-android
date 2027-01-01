@@ -34,8 +34,8 @@ class KinSyncDestinationsTest {
     }
 
     @Test
-    fun startDestination_fullyOnboarded_isSummary() {
-        assertEquals(KinSyncDestinations.SUMMARY, KinSyncDestinations.startDestinationFor(fullyOnboarded, null))
+    fun startDestination_fullyOnboarded_isFamily() {
+        assertEquals(KinSyncDestinations.FAMILY, KinSyncDestinations.startDestinationFor(fullyOnboarded, null))
     }
 
     @Test
@@ -73,9 +73,9 @@ class KinSyncDestinationsTest {
     }
 
     @Test
-    fun startDestination_registeredAndOnboardedElder_isSummary() {
+    fun startDestination_registeredAndOnboardedElder_isFamily() {
         assertEquals(
-            KinSyncDestinations.SUMMARY,
+            KinSyncDestinations.FAMILY,
             KinSyncDestinations.startDestinationFor(fullyOnboarded, ProfileRole.ELDER),
         )
     }
@@ -87,7 +87,7 @@ class KinSyncDestinationsTest {
 
     @Test
     fun afterConsent_reconsent_returnsToMainScreen() {
-        assertEquals(KinSyncDestinations.SUMMARY, KinSyncDestinations.afterConsentFor(phaseOneInstall))
+        assertEquals(KinSyncDestinations.FAMILY, KinSyncDestinations.afterConsentFor(phaseOneInstall))
     }
 
     @Test
@@ -106,6 +106,6 @@ class KinSyncDestinationsTest {
 
     @Test
     fun afterActivityRecognition_fromMainScreen_returnsToMainScreen() {
-        assertEquals(KinSyncDestinations.SUMMARY, KinSyncDestinations.afterActivityRecognitionFor(fullyOnboarded))
+        assertEquals(KinSyncDestinations.FAMILY, KinSyncDestinations.afterActivityRecognitionFor(fullyOnboarded))
     }
 }

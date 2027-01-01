@@ -2,13 +2,10 @@ package com.kinsync.android.ui.summary
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.CoarseActivity
@@ -17,10 +14,7 @@ import com.kinsync.android.movement.LastMovedStatus
 import com.kinsync.android.summary.DailySummary
 import com.kinsync.android.summary.UnlockSummary
 import com.kinsync.android.ui.common.AppUsageRow
-import com.kinsync.android.ui.vacation.CurrentVacation
-import com.kinsync.android.ui.vacation.vacationDateText
 import com.kinsync.android.usage.AppUsageTotal
-import com.kinsync.android.vacation.VacationPeriod
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,16 +43,11 @@ class SummaryContentTest {
     )
 
     private var allowClicks = 0
-    private var detailsClicks = 0
-    private var timelineClicks = 0
-    private var familyClicks = 0
     private var confirmClicks = 0
-    private var vacationClicks = 0
 
     private fun show(
         state: SummaryUiState? = typicalDay,
         lastMoved: LastMovedStatus = LastMovedStatus.NotYet,
-        vacation: VacationPeriod? = null,
         nudgePhase: NudgePhase = NudgePhase.NONE,
         isUsageAccessGranted: Boolean = true,
         isActivityRecognitionGranted: Boolean = true,
@@ -68,16 +57,11 @@ class SummaryContentTest {
                 today = today,
                 state = state,
                 lastMoved = lastMoved,
-                vacation = CurrentVacation(today, vacation),
                 nudgePhase = nudgePhase,
                 onConfirmOk = { confirmClicks++ },
                 isUsageAccessGranted = isUsageAccessGranted,
                 isActivityRecognitionGranted = isActivityRecognitionGranted,
                 onAllowActivityRecognition = { allowClicks++ },
-                onOpenTimeline = { timelineClicks++ },
-                onOpenFamily = { familyClicks++ },
-                onOpenVacation = { vacationClicks++ },
-                onOpenDetails = { detailsClicks++ },
                 zoneId = ZoneOffset.UTC,
             )
         }
@@ -132,31 +116,10 @@ class SummaryContentTest {
     }
 
     @Test
-    fun stillLoading_showsLoadingAndTheDetailsButton() {
+    fun stillLoading_saysSo() {
         show(state = null)
 
         composeRule.onNodeWithText(text(R.string.summary_loading)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.summary_open_details)).performClick()
-
-        assertEquals(1, detailsClicks)
-    }
-
-    @Test
-    fun timelineButton_opensMyDay() {
-        show()
-
-        composeRule.onNodeWithText(text(R.string.summary_open_timeline)).performClick()
-
-        assertEquals(1, timelineClicks)
-    }
-
-    @Test
-    fun familyButton_opensFamily() {
-        show()
-
-        composeRule.onNodeWithText(text(R.string.summary_open_family)).performClick()
-
-        assertEquals(1, familyClicks)
     }
 
     @Test
@@ -181,25 +144,5 @@ class SummaryContentTest {
         show(nudgePhase = NudgePhase.MISSED)
 
         composeRule.onNodeWithText(text(R.string.nudge_missed_body)).assertIsDisplayed()
-    }
-
-    @Test
-    fun vacationOff_isOfferedBelowTheDay() {
-        show()
-
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.vacation_open)))
-        composeRule.onNodeWithText(text(R.string.vacation_open)).performClick()
-
-        assertEquals(1, vacationClicks)
-    }
-
-    @Test
-    fun vacationOn_isShownFirst() {
-        show(vacation = VacationPeriod(today, today.plusDays(2)))
-
-        composeRule.onNodeWithText(text(R.string.vacation_on, vacationDateText(today.plusDays(2)))).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.vacation_open_change)).performClick()
-
-        assertEquals(1, vacationClicks)
     }
 }

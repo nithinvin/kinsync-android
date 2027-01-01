@@ -86,6 +86,9 @@ fun TimelineContent(
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.timeline_intro), style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
         DayPicker(day, isToday, onPreviousDay, onNextDay)
         Spacer(Modifier.height(8.dp))
         when {

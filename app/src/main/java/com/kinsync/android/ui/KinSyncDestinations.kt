@@ -14,9 +14,11 @@ object KinSyncDestinations {
     const val USAGE_ACCESS = "usage_access"
     const val ACTIVITY_RECOGNITION = "activity_recognition"
     const val BATTERY_OPTIMIZATION = "battery_optimization"
+
+    /** The elder's main page. */
+    const val FAMILY = "family"
     const val SUMMARY = "summary"
     const val TIMELINE = "timeline"
-    const val FAMILY = "family"
     const val VACATION = "vacation"
     const val DEBUG = "debug"
     const val CAREGIVER_REGISTRATION = "caregiver_registration"
@@ -28,7 +30,7 @@ object KinSyncDestinations {
      * must agree to a new consent text sees the consent screen; a phone without either is new.
      */
     fun startDestinationFor(state: ConsentState, registeredRole: ProfileRole?): String = when {
-        state.canCollect -> SUMMARY
+        state.canCollect -> FAMILY
         state.onboardingComplete -> CONSENT
         registeredRole == ProfileRole.CAREGIVER -> CAREGIVER
         registeredRole == ProfileRole.ELDER -> CONSENT
@@ -41,7 +43,7 @@ object KinSyncDestinations {
      * main screen.
      */
     fun afterConsentFor(state: ConsentState): String =
-        if (state.onboardingComplete) SUMMARY else USAGE_ACCESS
+        if (state.onboardingComplete) FAMILY else USAGE_ACCESS
 
     /**
      * Screen to open after the activity-recognition screen. During onboarding the next step is
@@ -49,5 +51,5 @@ object KinSyncDestinations {
      * debug screen, so it goes back.
      */
     fun afterActivityRecognitionFor(state: ConsentState): String =
-        if (state.onboardingComplete) SUMMARY else BATTERY_OPTIMIZATION
+        if (state.onboardingComplete) FAMILY else BATTERY_OPTIMIZATION
 }

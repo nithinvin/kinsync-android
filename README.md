@@ -54,7 +54,7 @@ collects every on-device signal and shows it to the elder. Everything stays on t
 - ✅ "Last moved" from the significant-motion sensor, time only (M3).
 - ✅ Still / walking / in a vehicle from the Activity Recognition Transition API, with its own
   permission screen (M4).
-- ✅ "Your day so far" summary as the main screen: first unlock, unlocks, screen time, top
+- ✅ "Your day so far" summary (the main screen until Phase-3): first unlock, unlocks, screen time, top
   apps, last moved, time per activity (M5).
 - ✅ "My day" timeline: a 24-hour band and a list in time order of phone sessions (with the
   apps used), activity periods and movements, with a day picker (M6).

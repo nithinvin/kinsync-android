@@ -17,6 +17,7 @@ import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.PairingLimits
 import com.kinsync.android.pairing.ProfileRole
+import com.kinsync.android.ui.common.AppPage
 import com.kinsync.android.ui.onboarding.RoleSelectionScreen
 import java.time.Instant
 import java.time.ZoneOffset
@@ -44,14 +45,16 @@ class PairingScreensTest {
         isTestTiming: Boolean = false,
     ) {
         composeRule.setContent {
-            FamilyContent(
-                state = state,
-                checkInStatus = checkInStatus,
-                onRequestCode = {},
-                areNotificationsOn = areNotificationsOn,
-                isTestTiming = isTestTiming,
-                zoneId = ZoneOffset.UTC,
-            )
+            AppPage {
+                FamilyContent(
+                    state = state,
+                    checkInStatus = checkInStatus,
+                    onRequestCode = {},
+                    areNotificationsOn = areNotificationsOn,
+                    isTestTiming = isTestTiming,
+                    zoneId = ZoneOffset.UTC,
+                )
+            }
         }
     }
 
@@ -73,7 +76,7 @@ class PairingScreensTest {
     @Test
     fun registration_continuesOnlyWithAName() {
         composeRule.setContent {
-            RegistrationContent(ProfileRole.CAREGIVER, RegistrationUiState(name = " "), {}, {})
+            AppPage { RegistrationContent(ProfileRole.CAREGIVER, RegistrationUiState(name = " "), {}, {}) }
         }
 
         assertShown(text(R.string.registration_caregiver_body))
@@ -83,12 +86,14 @@ class PairingScreensTest {
     @Test
     fun registration_showsWhyItFailed() {
         composeRule.setContent {
-            RegistrationContent(
-                ProfileRole.ELDER,
-                RegistrationUiState(name = "Amma", failure = ApiFailure.Unreachable),
-                {},
-                {},
-            )
+            AppPage {
+                RegistrationContent(
+                    ProfileRole.ELDER,
+                    RegistrationUiState(name = "Amma", failure = ApiFailure.Unreachable),
+                    {},
+                    {},
+                )
+            }
         }
 
         assertShown(text(R.string.pairing_error_unreachable))
@@ -116,6 +121,24 @@ class PairingScreensTest {
         assertShown("Meena")
         assertShown(text(R.string.family_full, PairingLimits.MAX_CAREGIVERS))
         composeRule.onNodeWithText(text(R.string.family_show_code)).assertDoesNotExist()
+    }
+
+    @Test
+    fun family_namesAreUnderHereForYou() {
+        showFamily(FamilyUiState(caregivers = listOf(LinkedPerson("x", "Priya"))))
+
+        assertShown(text(R.string.family_connected_title))
+        assertShown("Priya")
+        composeRule.onNodeWithText(text(R.string.family_connect_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun family_withoutCaregiverInvitesToConnectSomeone() {
+        showFamily(FamilyUiState(caregivers = emptyList()))
+
+        assertShown(text(R.string.family_connect_title))
+        composeRule.onNodeWithText(text(R.string.family_connected_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.family_show_code)).performScrollTo().assertIsEnabled()
     }
 
     @Test
@@ -149,6 +172,24 @@ class PairingScreensTest {
 
         assertShown("Amma")
         assertShown(text(R.string.caregiver_just_connected, "Amma"))
+    }
+
+    @Test
+    fun caregiver_everyElderIsListedOnce() {
+        showCaregiver(CaregiverUiState(elders = listOf(LinkedPerson("x", "Amma"), LinkedPerson("y", "Appa"))))
+
+        assertShown(text(R.string.app_name))
+        assertShown(text(R.string.caregiver_title))
+        assertShown("Amma")
+        assertShown("Appa")
+        composeRule.onNodeWithText(text(R.string.caregiver_connected_none)).assertDoesNotExist()
+    }
+
+    @Test
+    fun caregiver_withoutElderSaysSo() {
+        showCaregiver(CaregiverUiState(elders = emptyList()))
+
+        assertShown(text(R.string.caregiver_connected_none))
     }
 
     @Test

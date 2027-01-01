@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -92,6 +93,21 @@ class PairingViewModelsTest {
 
         assertFalse(viewModel.state.value.canSend)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a code on screen makes the list load at once instead of after the long pause`() = runBlocking {
+        val viewModel = familyViewModel()
+        answerPairings()
+        val updates = launch(Dispatchers.Default) { viewModel.keepUpToDate() }
+        withTimeout(TIMEOUT_MILLIS) { viewModel.state.first { it.caregivers != null } }
+
+        answerCode()
+        answerPairings("Priya")
+        viewModel.requestCode()
+
+        withTimeout(TIMEOUT_MILLIS) { viewModel.state.first { it.justConnected == "Priya" } }
+        updates.cancel()
     }
 
     @Test

@@ -70,7 +70,7 @@ After a fresh install, walk through onboarding once to confirm everything works 
    screens then offer "Allow physical activity".
 4. **Battery optimization screen** — tap "Allow background activity" and confirm the system
    dialog; a `POST_NOTIFICATIONS` prompt will also appear on Android 13+. Tap "Continue".
-5. You should land on **"Your day so far"**: first unlock, unlocks, screen time, most used
+5. You should land on **"My family"**. Tap **"Your day so far"** to see the first unlock, unlocks, screen time, most used
    apps, last moved, and time still / walking / in a vehicle. App use is added up about every
    15 minutes, so a fresh install shows little at first.
 6. Tap **"My day, hour by hour"** for the timeline: a 24-hour band and a list of the day's
