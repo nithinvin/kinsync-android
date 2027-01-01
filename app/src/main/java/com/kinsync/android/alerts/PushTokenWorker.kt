@@ -14,8 +14,8 @@ import com.kinsync.android.KinSyncApplication
 import java.util.concurrent.TimeUnit
 
 /**
- * Sends the push address to the backend and tries until it succeeds. It runs every time the caregiver
- * opens KinSync, so an address that the backend has lost is replaced without any extra bookkeeping.
+ * Sends the push address to the backend and tries until it succeeds. It runs every time KinSync is
+ * opened, so an address that the backend has lost is replaced without any extra bookkeeping.
  */
 class PushTokenWorker(
     appContext: Context,
@@ -48,6 +48,10 @@ class PushTokenWorker(
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
                     .build(),
             )
+        }
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
     }
 }

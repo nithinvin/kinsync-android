@@ -36,6 +36,7 @@ class ConsentScreenTest {
             R.string.consent_sent_name,
             R.string.consent_sent_last_active,
             R.string.consent_sent_next_expected,
+            R.string.consent_sent_address,
             R.string.consent_sent_why,
         ).forEach { signal ->
             composeRule.onNodeWithText(text(signal)).performScrollTo().assertIsDisplayed()

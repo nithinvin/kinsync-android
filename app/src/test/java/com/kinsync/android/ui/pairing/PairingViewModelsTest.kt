@@ -2,10 +2,12 @@ package com.kinsync.android.ui.pairing
 
 import com.kinsync.android.heartbeat.CheckInStatus
 import com.kinsync.android.heartbeat.HeartbeatState
+import com.kinsync.android.lastactive.FakeSharingStore
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.KinSyncApiClient
 import com.kinsync.android.pairing.DeviceSession
 import com.kinsync.android.pairing.FakeSessionStore
+import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingRepository
 import com.kinsync.android.pairing.ProfileRole
 import java.time.Instant
@@ -19,8 +21,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +39,9 @@ class PairingViewModelsTest {
 
     private lateinit var server: MockWebServer
     private var now = Instant.parse("2027-01-20T03:15:00Z")
+    private var reportedAt = "2027-01-21T08:02:00Z"
+    private val sharingStore = FakeSharingStore()
+    private val amma = LinkedPerson("x1", "e1", "Amma")
 
     @Before
     fun setUp() {
@@ -71,8 +78,24 @@ class PairingViewModelsTest {
         repository = repository(ProfileRole.ELDER),
         baseline = flowOf(null),
         heartbeat = flowOf(HeartbeatState()),
+        sharing = sharingStore.state,
+        changeSharing = sharingStore::setSharing,
         now = { now },
     )
+
+    private fun checkingViewModel() = CaregiverViewModel(
+        repository(ProfileRole.CAREGIVER),
+        CheckTiming(pollMillis = 20, timeoutMillis = 300, resultMillis = 300),
+    )
+
+    private fun answerElder(reportedAt: String) = answer(
+        200,
+        """{"pairings":[{"id":"x1","profile":{"id":"e1","display_name":"Amma"},"paired_at":"2027-01-20T03:16:00Z",
+            "last_active":{"at":"2027-01-21T08:00:00Z","reported_at":"$reportedAt"},"last_checked_at":null}]}""",
+    )
+
+    private suspend fun CaregiverViewModel.waitForCheck(isExpected: (CheckState?) -> Boolean) =
+        withTimeout(TIMEOUT_MILLIS) { state.first { isExpected(it.checks["x1"]) } }
 
     private fun FamilyViewModel.requestCodeAndWait() = runBlocking {
         requestCode()
@@ -271,6 +294,71 @@ class PairingViewModelsTest {
         viewModel.onCodeChange("11111")
 
         assertNull(viewModel.state.value.redeemFailure)
+    }
+
+    @Test
+    fun `check now waits for a report made after the request`() = runBlocking {
+        val viewModel = checkingViewModel()
+        answer(202, """{"requested_at":"2027-01-21T08:40:00Z"}""")
+        answerElder(reportedAt = "2027-01-21T08:02:00Z")
+        answerElder(reportedAt = "2027-01-21T08:40:00Z")
+
+        viewModel.checkNow(amma)
+        viewModel.checkNow(amma)
+
+        viewModel.waitForCheck { it == CheckState.Answered }
+        assertEquals(3, server.requestCount)
+        assertEquals("POST /last-active/e1/check HTTP/1.1", server.takeRequest().requestLine)
+        viewModel.waitForCheck { it == null }
+        Unit
+    }
+
+    @Test
+    fun `no answer keeps the last known time until the phone reports after all`() = runBlocking {
+        val viewModel = checkingViewModel()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = if (request.method == "POST") {
+                MockResponse().setResponseCode(202).setBody("""{"requested_at":"2027-01-21T08:40:00Z"}""")
+            } else {
+                MockResponse().setBody(
+                    """{"pairings":[{"id":"x1","profile":{"id":"e1","display_name":"Amma"},
+                        "last_active":{"at":"2027-01-21T08:00:00Z","reported_at":"$reportedAt"}}]}""",
+                )
+            }
+        }
+
+        viewModel.checkNow(amma)
+
+        val state = viewModel.waitForCheck { it is CheckState.NoAnswer }
+        assertEquals(Instant.parse("2027-01-21T08:02:00Z"), state.elders?.single()?.lastActive?.reportedAt)
+
+        reportedAt = "2027-01-21T09:02:00Z"
+        viewModel.refresh()
+        viewModel.waitForCheck { it == null }
+        Unit
+    }
+
+    @Test
+    fun `asking too early says so and loads the newer time`() = runBlocking {
+        val viewModel = checkingViewModel()
+        server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "200"))
+        answerElder(reportedAt = "2027-01-21T08:39:00Z")
+
+        viewModel.checkNow(amma)
+
+        val state = viewModel.waitForCheck { it is CheckState.Failed }
+        assertEquals(CheckState.Failed(ApiFailure.TooManyRequests(200)), state.checks["x1"])
+        assertEquals(Instant.parse("2027-01-21T08:39:00Z"), state.elders?.single()?.lastActive?.reportedAt)
+    }
+
+    @Test
+    fun `the switch changes what the family sees`() {
+        val viewModel = familyViewModel()
+
+        viewModel.onSharingChange(false)
+
+        assertFalse(viewModel.sharing.value.isOn)
+        assertTrue(viewModel.sharing.value.isDeletionPending)
     }
 
     @Test

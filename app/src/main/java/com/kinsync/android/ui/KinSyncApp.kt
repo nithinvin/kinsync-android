@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.kinsync.android.AppContainer
 import com.kinsync.android.alerts.PushTokenWorker
 import com.kinsync.android.collector.MonitoringService
+import com.kinsync.android.lastactive.LastActiveWorker
 import com.kinsync.android.pairing.ProfileRole
 import com.kinsync.android.pairing.WithdrawalWorker
 import com.kinsync.android.ui.alerts.AlertsViewModel
@@ -73,6 +74,18 @@ fun KinSyncApp(container: AppContainer) {
         }
     }
 
+    // "Check now" needs an address for the elder's phone, and the family a first time. Both are possible
+    // only after registering and agreeing, in whichever order that happens (FR-9).
+    val session by container.pairingRepository.session.collectAsState()
+    val consentState by container.consentManager.observeState()
+        .collectAsState(initial = container.consentManager.currentState())
+    LaunchedEffect(session?.profileId, consentState.canCollect) {
+        if (session?.role == ProfileRole.ELDER && consentState.canCollect) {
+            PushTokenWorker.enqueue(context)
+            LastActiveWorker.syncNow(context)
+        }
+    }
+
     // Collection stops at once; the backend is told as soon as there is a network (FR-7.3).
     val withdrawConsent = {
         MonitoringService.stop(context)
@@ -105,8 +118,6 @@ fun KinSyncApp(container: AppContainer) {
             )
         }
         composable(KinSyncDestinations.CONSENT) {
-            val consentState by container.consentManager.observeState()
-                .collectAsState(initial = container.consentManager.currentState())
             val isWithdrawalPending by container.pairingRepository.isWithdrawing.collectAsState()
             ConsentScreen(
                 isReconsent = consentState.needsReconsent,
@@ -183,7 +194,6 @@ fun KinSyncApp(container: AppContainer) {
             TimelineScreen(viewModel = timelineViewModel)
         }
         composable(KinSyncDestinations.FAMILY) {
-            val session by container.pairingRepository.session.collectAsState()
             val isWithdrawing by container.pairingRepository.isWithdrawing.collectAsState()
             val nudgePhase by container.nudge.phase.collectAsState()
             val vacation by remember { observeCurrentVacation(container.database.vacationDao()) }
@@ -205,7 +215,7 @@ fun KinSyncApp(container: AppContainer) {
             ) {
                 if (!isWithdrawing && session?.role == ProfileRole.ELDER) {
                     FamilyScreen(
-                        viewModel = viewModel(factory = FamilyViewModel.Factory(container)),
+                        viewModel = viewModel(factory = FamilyViewModel.Factory(container, context.applicationContext)),
                         isTestTiming = container.checkInRules.isTestTiming,
                         menu = menu,
                     )
@@ -232,7 +242,6 @@ fun KinSyncApp(container: AppContainer) {
             )
         }
         composable(KinSyncDestinations.CAREGIVER_REGISTRATION) {
-            val session by container.pairingRepository.session.collectAsState()
             LaunchedEffect(session) {
                 if (session != null) {
                     navController.navigate(KinSyncDestinations.CAREGIVER) {
@@ -250,7 +259,6 @@ fun KinSyncApp(container: AppContainer) {
             }
         }
         composable(KinSyncDestinations.CAREGIVER) {
-            val session by container.pairingRepository.session.collectAsState()
             LaunchedEffect(session) {
                 // The backend no longer knows this phone, so it has to be registered again.
                 if (session == null) {

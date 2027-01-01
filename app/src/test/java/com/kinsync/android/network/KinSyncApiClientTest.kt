@@ -1,6 +1,7 @@
 package com.kinsync.android.network
 
 import com.kinsync.android.alerts.FamilyAlert
+import com.kinsync.android.pairing.LastActive
 import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.ProfileRole
@@ -86,7 +87,7 @@ class KinSyncApiClientTest {
 
         val result = client.redeemPairingCode("secret", "042917")
 
-        assertEquals(ApiResult.Success(LinkedPerson("x1", "Amma")), result)
+        assertEquals(ApiResult.Success(LinkedPerson("x1", "e1", "Amma")), result)
         val request = server.takeRequest()
         assertEquals("POST /pair/redeem HTTP/1.1", request.requestLine)
         assertEquals("Bearer secret", request.getHeader("Authorization"))
@@ -104,8 +105,62 @@ class KinSyncApiClientTest {
 
         val result = client.listPairings("secret")
 
-        assertEquals(ApiResult.Success(listOf(LinkedPerson("x1", "Priya"), LinkedPerson("x2", "Arun"))), result)
+        val expected = listOf(LinkedPerson("x1", "c1", "Priya"), LinkedPerson("x2", "c2", "Arun"))
+        assertEquals(ApiResult.Success(expected), result)
         assertEquals("GET /pairings HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
+    fun `listPairings reads the last active time and the last check`() = runTest {
+        answer(
+            200,
+            """{"pairings":[
+                {"id":"x1","profile":{"id":"e1","display_name":"Amma"},"paired_at":"2027-01-20T03:16:00Z",
+                 "last_active":{"at":"2027-01-21T08:35:00Z","reported_at":"2027-01-21T09:02:10Z"},
+                 "last_checked_at":"2027-01-21T08:40:00Z"},
+                {"id":"x2","profile":{"id":"e2","display_name":"Appa"},"paired_at":"2027-01-21T03:16:00Z",
+                 "last_active":null,"last_checked_at":null}]}""",
+        )
+
+        val expected = listOf(
+            LinkedPerson(
+                pairingId = "x1",
+                profileId = "e1",
+                displayName = "Amma",
+                lastActive = LastActive(
+                    at = Instant.parse("2027-01-21T08:35:00Z"),
+                    reportedAt = Instant.parse("2027-01-21T09:02:10Z"),
+                ),
+                lastCheckedAt = Instant.parse("2027-01-21T08:40:00Z"),
+            ),
+            LinkedPerson("x2", "e2", "Appa"),
+        )
+        assertEquals(ApiResult.Success(expected), client.listPairings("secret"))
+    }
+
+    @Test
+    fun `the last active time can be sent and deleted`() = runTest {
+        answer(204)
+        answer(204)
+
+        client.reportLastActive("secret", Instant.parse("2027-01-21T08:35:00Z"))
+        client.deleteLastActive("secret")
+
+        val report = server.takeRequest()
+        assertEquals("PUT /last-active HTTP/1.1", report.requestLine)
+        assertEquals("Bearer secret", report.getHeader("Authorization"))
+        assertEquals("""{"last_active_at":"2027-01-21T08:35:00Z"}""", report.body.readUtf8())
+        assertEquals("DELETE /last-active HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
+    fun `a check returns the time of the request`() = runTest {
+        answer(202, """{"requested_at":"2027-01-21T08:40:00Z"}""")
+
+        val result = client.requestLastActive("secret", "e1")
+
+        assertEquals(ApiResult.Success(Instant.parse("2027-01-21T08:40:00Z")), result)
+        assertEquals("POST /last-active/e1/check HTTP/1.1", server.takeRequest().requestLine)
     }
 
     @Test

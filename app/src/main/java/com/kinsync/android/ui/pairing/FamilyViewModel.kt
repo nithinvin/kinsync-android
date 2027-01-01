@@ -1,5 +1,6 @@
 package com.kinsync.android.ui.pairing
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,8 @@ import com.kinsync.android.baseline.Baseline
 import com.kinsync.android.heartbeat.CheckInRules
 import com.kinsync.android.heartbeat.CheckInStatus
 import com.kinsync.android.heartbeat.HeartbeatState
+import com.kinsync.android.lastactive.LastActiveWorker
+import com.kinsync.android.lastactive.SharingState
 import com.kinsync.android.network.ApiFailure
 import com.kinsync.android.network.ApiResult
 import com.kinsync.android.pairing.LinkedPerson
@@ -54,6 +57,9 @@ class FamilyViewModel(
     baseline: Flow<Baseline?>,
     heartbeat: Flow<HeartbeatState>,
     rules: CheckInRules = CheckInRules(),
+    /** Whether the family sees when the elder was last active. */
+    val sharing: StateFlow<SharingState>,
+    private val changeSharing: (Boolean) -> Unit,
     private val now: () -> Instant = Instant::now,
 ) : ViewModel() {
     private val _state = MutableStateFlow(FamilyUiState())
@@ -93,6 +99,9 @@ class FamilyViewModel(
         }
     }
 
+    /** Takes effect on this phone at once; the backend follows when there is a network (FR-9.4). */
+    fun onSharingChange(isOn: Boolean) = changeSharing(isOn)
+
     fun requestCode() {
         if (!_state.value.canRequestCode) return
         _state.update {
@@ -130,7 +139,7 @@ class FamilyViewModel(
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 
-    class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
+    class Factory(private val container: AppContainer, private val appContext: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(FamilyViewModel::class.java)) {
@@ -141,6 +150,11 @@ class FamilyViewModel(
                 baseline = container.database.baselineDao().observe(),
                 heartbeat = container.heartbeatStore.state,
                 rules = container.checkInRules,
+                sharing = container.sharingStore.state,
+                changeSharing = { isOn ->
+                    container.sharingStore.setSharing(isOn)
+                    LastActiveWorker.syncNow(appContext)
+                },
             ) as T
         }
     }

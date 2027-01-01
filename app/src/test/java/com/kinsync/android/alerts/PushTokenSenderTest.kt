@@ -29,14 +29,22 @@ class PushTokenSenderTest {
         server.shutdown()
     }
 
-    private fun sender(role: ProfileRole?, fcmToken: String? = "abc:123") = PushTokenSender(
-        PairingRepository(
-            KinSyncApiClient(server.url("/").toString().removeSuffix("/")),
-            FakeSessionStore(role?.let { DeviceSession("p1", it, "Name", "secret") }),
-        ),
-    ) {
-        tokenRequests++
-        fcmToken
+    private fun sender(
+        role: ProfileRole?,
+        fcmToken: String? = "abc:123",
+        mayCollect: Boolean = false,
+        isWithdrawing: Boolean = false,
+    ): PushTokenSender {
+        val sessions = FakeSessionStore(role?.let { DeviceSession("p1", it, "Name", "secret") })
+        sessions.isWithdrawing.value = isWithdrawing
+        return PushTokenSender(
+            repository = PairingRepository(KinSyncApiClient(server.url("/").toString().removeSuffix("/")), sessions),
+            currentToken = {
+                tokenRequests++
+                fcmToken
+            },
+            mayCollect = { mayCollect },
+        )
     }
 
     @Test
@@ -49,8 +57,18 @@ class PushTokenSenderTest {
     }
 
     @Test
-    fun `an elder's or unregistered phone never contacts Firebase`() = runTest {
-        assertEquals(PushTokenOutcome.DONE, sender(ProfileRole.ELDER).send())
+    fun `the address of an elder who agreed is sent`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        sender(ProfileRole.ELDER, mayCollect = true).send()
+
+        assertEquals("""{"fcm_token":"abc:123"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun `without consent or registration Firebase is not contacted`() = runTest {
+        assertEquals(PushTokenOutcome.DONE, sender(ProfileRole.ELDER, mayCollect = false).send())
+        sender(ProfileRole.ELDER, mayCollect = true, isWithdrawing = true).send()
         assertEquals(PushTokenOutcome.DONE, sender(null).send())
 
         assertEquals(0, tokenRequests)

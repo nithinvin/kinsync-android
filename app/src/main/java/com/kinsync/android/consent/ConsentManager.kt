@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.Flow
  * - 2: Phase-2 text (adds app usage, last moved and coarse activity).
  * - 3: Phase-3 text (names what is sent to the backend once family is connected).
  * - 4: adds when the phone is charging.
+ * - 5: the family can see when the phone was last used (ADR-0008).
  */
-const val CURRENT_CONSENT_VERSION = 4
+const val CURRENT_CONSENT_VERSION = 5
 
 /** Consent version assumed for installs that agreed before consent was versioned (Phase-1). */
 const val LEGACY_CONSENT_VERSION = 1

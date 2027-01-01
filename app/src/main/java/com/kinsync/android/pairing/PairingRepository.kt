@@ -41,6 +41,15 @@ class PairingRepository(
     suspend fun sendHeartbeat(sequence: Long, nextDeadline: Instant): ApiResult<Unit> =
         withToken { token -> apiClient.sendHeartbeat(token, sequence, nextDeadline) }
 
+    suspend fun reportLastActive(lastActiveAt: Instant): ApiResult<Unit> =
+        withToken { token -> apiClient.reportLastActive(token, lastActiveAt) }
+
+    suspend fun deleteLastActive(): ApiResult<Unit> = withToken(apiClient::deleteLastActive)
+
+    /** Asks the elder's phone to report now. Returns from when on a report counts as the answer. */
+    suspend fun requestLastActive(elderId: String): ApiResult<Instant> =
+        withToken { token -> apiClient.requestLastActive(token, elderId) }
+
     suspend fun sendPushToken(fcmToken: String): ApiResult<Unit> =
         withToken { token -> apiClient.replacePushToken(token, fcmToken) }
 

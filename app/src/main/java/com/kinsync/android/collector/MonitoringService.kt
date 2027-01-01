@@ -13,11 +13,14 @@ import com.kinsync.android.AppContainer
 import com.kinsync.android.KinSyncApplication
 import com.kinsync.android.R
 import com.kinsync.android.activityrecognition.ActivityTransitionRegistrar
+import com.kinsync.android.alerts.FirebasePushToken
+import com.kinsync.android.alerts.PushTokenWorker
 import com.kinsync.android.baseline.BaselineWorker
 import com.kinsync.android.charging.ChargingEvent
 import com.kinsync.android.charging.ChargingEventReceiver
 import com.kinsync.android.charging.ChargingEventType
 import com.kinsync.android.heartbeat.HeartbeatWorker
+import com.kinsync.android.lastactive.HourlyReportReceiver
 import com.kinsync.android.movement.MovementEvent
 import com.kinsync.android.movement.MovementEventDao
 import com.kinsync.android.movement.SignificantMotionDetector
@@ -37,7 +40,8 @@ import kotlinx.coroutines.launch
  *
  * Every path that starts monitoring (onboarding, app open, reboot, app update) goes through
  * [start], so starting the service also schedules the periodic app-usage collection and
- * the nightly baseline and registers for activity transitions, and [stop] cancels all of them.
+ * the nightly baseline and the hourly last active time and registers for activity transitions, and
+ * [stop] cancels all of them.
  */
 class MonitoringService : Service() {
 
@@ -68,6 +72,7 @@ class MonitoringService : Service() {
         startMotionDetectorIfNeeded()
         AppUsageCollectionWorker.schedule(this)
         BaselineWorker.schedule(this)
+        HourlyReportReceiver.start(this)
         ActivityTransitionRegistrar(this).registerIfPermitted()
         if (container.heartbeatStore.state.value.pendingActivityEpochMillis != null) {
             HeartbeatWorker.enqueue(this)
@@ -202,6 +207,9 @@ class MonitoringService : Service() {
             AppUsageCollectionWorker.cancel(context)
             BaselineWorker.cancel(context)
             HeartbeatWorker.cancel(context)
+            HourlyReportReceiver.stop(context)
+            PushTokenWorker.cancel(context)
+            FirebasePushToken.forget(context)
             (context.applicationContext as KinSyncApplication).container.nudge.cancel()
             ActivityTransitionRegistrar(context).unregister()
             context.stopService(Intent(context, MonitoringService::class.java))

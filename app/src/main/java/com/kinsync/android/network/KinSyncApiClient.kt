@@ -2,6 +2,7 @@ package com.kinsync.android.network
 
 import com.kinsync.android.alerts.FamilyAlert
 import com.kinsync.android.pairing.DeviceSession
+import com.kinsync.android.pairing.LastActive
 import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.ProfileRole
@@ -21,9 +22,10 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Registration, pairing, heartbeat and alert calls of kinsync-api (kinsync-docs
- * `design/api-contract.md` §4). Sends a role, a name, pairing codes, the next check-in deadline and a
- * caregiver's push address, never activity data (NFR-1), and logs nothing. As with [HealthApiClient], the caller must pass an `https://` [baseUrl].
+ * Registration, pairing, heartbeat, last active and alert calls of kinsync-api (kinsync-docs
+ * `design/api-contract.md` §4). Sends a role, a name, pairing codes, the next check-in deadline, the time
+ * the phone was last used and a push address, never other activity data (NFR-1), and logs nothing. As with
+ * [HealthApiClient], the caller must pass an `https://` [baseUrl].
  */
 class KinSyncApiClient(
     private val baseUrl: String,
@@ -54,9 +56,11 @@ class KinSyncApiClient(
     /** Links the caregiver to the elder who shows [code]. Returns that elder. */
     suspend fun redeemPairingCode(token: String, code: String): ApiResult<LinkedPerson> =
         execute(post("/pair/redeem", JSONObject().put("code", code)).authorizedWith(token)) { json ->
+            val elder = json.getJSONObject("elder")
             LinkedPerson(
                 pairingId = json.getString("pairing_id"),
-                displayName = json.getJSONObject("elder").getString("display_name"),
+                profileId = elder.getString("id"),
+                displayName = elder.getString("display_name"),
             )
         }
 
@@ -65,13 +69,25 @@ class KinSyncApiClient(
         execute(Request.Builder().url("$baseUrl/pairings").get().authorizedWith(token)) { json ->
             val pairings = json.getJSONArray("pairings")
             List(pairings.length()) { index ->
-                val pairing = pairings.getJSONObject(index)
-                LinkedPerson(
-                    pairingId = pairing.getString("id"),
-                    displayName = pairing.getJSONObject("profile").getString("display_name"),
-                )
+                parseLinkedPerson(pairings.getJSONObject(index))
             }
         }
+
+    private fun parseLinkedPerson(json: JSONObject): LinkedPerson {
+        val profile = json.getJSONObject("profile")
+        return LinkedPerson(
+            pairingId = json.getString("id"),
+            profileId = profile.getString("id"),
+            displayName = profile.getString("display_name"),
+            lastActive = json.optJSONObject("last_active")?.let { lastActive ->
+                LastActive(
+                    at = Instant.parse(lastActive.getString("at")),
+                    reportedAt = Instant.parse(lastActive.getString("reported_at")),
+                )
+            },
+            lastCheckedAt = json.textOrNull("last_checked_at")?.let(Instant::parse),
+        )
+    }
 
     /** Reports activity: the backend expects the next sign of it by [nextDeadline] (FR-7.2). */
     suspend fun sendHeartbeat(token: String, sequence: Long, nextDeadline: Instant): ApiResult<Unit> {
@@ -80,6 +96,22 @@ class KinSyncApiClient(
             .put("next_deadline_at", nextDeadline.toString())
         return executeWithoutAnswer(post("/heartbeat", body).authorizedWith(token))
     }
+
+    /** Says when the phone was last used. Never changes a deadline or an alert (FR-9.6). */
+    suspend fun reportLastActive(token: String, lastActiveAt: Instant): ApiResult<Unit> {
+        val body = JSONObject().put("last_active_at", lastActiveAt.toString()).toString().toRequestBody(JSON)
+        return executeWithoutAnswer(Request.Builder().url("$baseUrl/last-active").put(body).authorizedWith(token))
+    }
+
+    /** Deletes the stored time (FR-9.4). */
+    suspend fun deleteLastActive(token: String): ApiResult<Unit> =
+        executeWithoutAnswer(Request.Builder().url("$baseUrl/last-active").delete().authorizedWith(token))
+
+    /** Lets the backend ask the elder's phone (FR-9.3). Returns the time of the request. */
+    suspend fun requestLastActive(token: String, elderId: String): ApiResult<Instant> =
+        execute(post("/last-active/$elderId/check", body = null).authorizedWith(token)) { json ->
+            Instant.parse(json.getString("requested_at"))
+        }
 
     /** Stores the address under which Firebase reaches this phone (FR-5.1). */
     suspend fun replacePushToken(token: String, fcmToken: String): ApiResult<Unit> {

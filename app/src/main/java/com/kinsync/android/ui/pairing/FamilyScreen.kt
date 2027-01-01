@@ -33,8 +33,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.kinsync.android.R
 import com.kinsync.android.heartbeat.CheckInStatus
+import com.kinsync.android.lastactive.SharingState
 import com.kinsync.android.pairing.PairingCode
 import com.kinsync.android.pairing.PairingLimits
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -44,6 +46,7 @@ import java.time.format.FormatStyle
 fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean, menu: @Composable () -> Unit) {
     val state by viewModel.state.collectAsState()
     val checkInStatus by viewModel.checkInStatus.collectAsState()
+    val sharing by viewModel.sharing.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() }
@@ -56,6 +59,8 @@ fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean, menu: @Compo
     FamilyContent(
         state = state,
         checkInStatus = checkInStatus,
+        sharing = sharing,
+        onSharingChange = viewModel::onSharingChange,
         onRequestCode = viewModel::requestCode,
         areNotificationsOn = areNotificationsOn,
         isTestTiming = isTestTiming,
@@ -67,16 +72,19 @@ fun FamilyScreen(viewModel: FamilyViewModel, isTestTiming: Boolean, menu: @Compo
 fun FamilyContent(
     state: FamilyUiState,
     checkInStatus: CheckInStatus?,
+    sharing: SharingState,
+    onSharingChange: (Boolean) -> Unit,
     onRequestCode: () -> Unit,
     areNotificationsOn: Boolean = true,
     isTestTiming: Boolean = false,
     zoneId: ZoneId = ZoneId.systemDefault(),
+    now: Instant = Instant.now(),
     menu: @Composable () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.family_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
-        CaregiversCard(people = state.caregivers, failure = state.listFailure)
+        CaregiversCard(people = state.caregivers, failure = state.listFailure, now = now, zoneId = zoneId)
         Spacer(Modifier.height(16.dp))
         if (state.justConnected != null) {
             Text(
@@ -90,6 +98,8 @@ fun FamilyContent(
             CheckInCard(checkInStatus, zoneId, areNotificationsOn, isTestTiming)
             Spacer(Modifier.height(16.dp))
         }
+        SharingCard(sharing, onSharingChange)
+        Spacer(Modifier.height(16.dp))
         // Without a family the code comes first; later the elder rarely needs another one.
         if (state.caregivers?.isEmpty() == true) {
             ConnectSection(state, onRequestCode, zoneId)

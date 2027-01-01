@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Registration and pairing with the KinSync backend; activity data is never sent (NFR-1). -->
+    <!-- The KinSync backend; of the activity only the time of the last use is ever sent (NFR-1, FR-9). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Special permission: granted only via Settings deep-link, requested with rationale (FR-2.2). -->
@@ -92,7 +92,12 @@
             android:name=".heartbeat.NudgeReceiver"
             android:exported="false" />
 
-        <!-- Pushes for caregivers (FR-5). Google Play services reaches it through a receiver of the
+        <!-- Reached only through this app's own alarm. -->
+        <receiver
+            android:name=".lastactive.HourlyReportReceiver"
+            android:exported="false" />
+
+        <!-- Alerts for caregivers (FR-5) and the silent "Check now" for elders (FR-9.3). Google Play services reaches it through a receiver of the
              Firebase library that only Google Play services may call. -->
         <service
             android:name=".alerts.FamilyMessagingService"
@@ -102,7 +107,8 @@
             </intent-filter>
         </service>
 
-        <!-- Firebase is not contacted until a caregiver has registered, and never on an elder's phone. -->
+        <!-- Firebase is not contacted until this phone is registered, and on an elder's phone only after
+             the elder has agreed to the current consent text. -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />

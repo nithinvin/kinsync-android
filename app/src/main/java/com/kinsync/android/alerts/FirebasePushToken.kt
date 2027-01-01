@@ -7,7 +7,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Access to Firebase. Nothing here runs on an elder's phone. */
+/** Access to Firebase. Nothing here runs before the person has registered. */
 object FirebasePushToken {
     private const val TAG = "FirebasePushToken"
 
@@ -25,5 +25,14 @@ object FirebasePushToken {
                 continuation.resume(if (task.isSuccessful) task.result else null)
             }
         }
+    }
+
+    /** Gives the address up after the elder withdrew consent; tried once, because the backend deletes it too. */
+    fun forget(context: Context) {
+        if (!isConfigured(context)) return
+        val messaging = FirebaseMessaging.getInstance()
+        if (!messaging.isAutoInitEnabled) return
+        messaging.isAutoInitEnabled = false
+        messaging.deleteToken()
     }
 }

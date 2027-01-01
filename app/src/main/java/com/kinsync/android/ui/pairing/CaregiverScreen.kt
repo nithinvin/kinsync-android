@@ -23,11 +23,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.kinsync.android.R
+import com.kinsync.android.pairing.LinkedPerson
 import com.kinsync.android.ui.alerts.AlertPermissionCard
 import com.kinsync.android.ui.alerts.AlertsSection
 import com.kinsync.android.ui.alerts.AlertsViewModel
 import com.kinsync.android.ui.alerts.ResolvedAlerts
 import com.kinsync.android.ui.common.AppPage
+import java.time.Instant
+import java.time.ZoneId
 
 /** The caregiver's main screen: alerts, the connected elders and a field for a pairing code. */
 @Composable
@@ -36,13 +39,14 @@ fun CaregiverScreen(viewModel: CaregiverViewModel, alertsViewModel: AlertsViewMo
     val alertsState by alertsViewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.refresh() }
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepUpToDate() }
     }
     CaregiverContent(
         state = state,
         onCodeChange = viewModel::onCodeChange,
         onRedeem = viewModel::redeem,
         onRetry = viewModel::refresh,
+        onCheck = viewModel::checkNow,
         alerts = {
             AlertPermissionCard(canNotify)
             AlertsSection(alertsViewModel)
@@ -57,6 +61,9 @@ fun CaregiverContent(
     onCodeChange: (String) -> Unit,
     onRedeem: () -> Unit,
     onRetry: () -> Unit,
+    onCheck: (LinkedPerson) -> Unit,
+    now: Instant = Instant.now(),
+    zoneId: ZoneId = ZoneId.systemDefault(),
     alerts: @Composable () -> Unit = {},
     resolvedAlerts: @Composable () -> Unit = {},
 ) {
@@ -64,7 +71,14 @@ fun CaregiverContent(
         Text(stringResource(R.string.caregiver_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
         alerts()
-        EldersCards(people = state.elders, failure = state.listFailure)
+        EldersCards(
+            people = state.elders,
+            failure = state.listFailure,
+            checks = state.checks,
+            onCheck = onCheck,
+            now = now,
+            zoneId = zoneId,
+        )
         if (state.listFailure != null) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {

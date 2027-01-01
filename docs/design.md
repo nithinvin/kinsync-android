@@ -46,8 +46,10 @@ com.kinsync.android
 │                              models and name rules
 ├── heartbeat/                 Check-in deadline and heartbeat (FR-7.2): deadline rule, sender, state store,
 │                              retry worker, status shown to the elder
+├── lastactive/                Last active time for the family (FR-9): last phone use, sender, hourly alarm,
+│                              retry worker, the elder's switch
 ├── vacation/                  Vacation mode (FR-4.7): dates in Room, allowed limits, planner
-├── alerts/                    Caregiver only: push address, Firebase service, alert notifications (FR-5)
+├── alerts/                    Push address and Firebase service for both roles, alert notifications (FR-5)
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
 ├── network/                   HealthApiClient (`/health`) and KinSyncApiClient (registration, pairing,
 │                              heartbeat, alerts)
@@ -208,12 +210,27 @@ com.kinsync.android
     separately, so that a long history never hides an open one.
   - If loading fails, the known alerts stay, with a warning, and the screen never says "No open alerts".
   - Resolving asks first, because it counts for the whole family and cannot be undone.
-  - `PushTokenWorker` sends the push address each time the caregiver screen opens and whenever Firebase
+  - `PushTokenWorker` sends the push address each time KinSync is opened and whenever Firebase
     issues a new one. It keeps no record of what was sent, so a lost address is repaired by itself.
-  - Firebase is switched off in the manifest and started only after a caregiver has registered. An
-    elder's phone never asks for a push address.
+  - Firebase is switched off in the manifest and started only after the phone is registered, on an
+    elder's phone also only after the elder has agreed to the current consent text. Withdrawing consent
+    gives the address up.
   - `firebase-messaging` stays at 25.0.2: later versions deprecate the push token in favour of the
     Firebase installation id, and the API contract uses the token.
+- **Last active time for the family** (Phase-3 P13, rules in ADR-0008). The phone sends one time: the end of
+  the last use, or the present moment while it is in use.
+  - It is kept apart from the heartbeat. `LastActiveSender` knows neither the heartbeat nor the nudge, so a
+    phone that reports every hour cannot delay an alert. A test sends 30 hours of updates to prove it.
+  - "In use" is asked from Android at that moment (screen on and unlocked), not taken from the events. If a
+    screen-off was missed, only the unlock counts, so the family never gets a time without proof.
+  - `HourlyReportReceiver` sets an inexact alarm for the next hour and starts a one-time `LastActiveWorker`.
+    A periodic WorkManager job lost its next run in a test: after each run WorkManager cancels the finished
+    job by its id, which also removes the next run if another job was added at that moment.
+  - The silent "Check now" push is answered directly in `FamilyMessagingService`, because the phone is kept
+    awake only until that method returns. If this fails, the worker repeats it.
+  - Sending and deleting share one lock, so a late update cannot bring back a time that the elder has just
+    had deleted. The switch is stored on the phone and also outlasts a new registration.
+  - The caregiver's screen looks for the answer every 3 seconds for at most 30 seconds.
 - **Withdrawing consent** ("Stop monitoring", after a question, or "No" on the consent screen) stops
   collection at once and marks the registration as "withdrawing". `WithdrawalWorker` then deletes the
   profile at the backend and tries until it works, also after a restart. Until then no heartbeat is

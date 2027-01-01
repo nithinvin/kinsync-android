@@ -13,8 +13,8 @@
 
     <string name="consent_title">Before we start</string>
     <string name="consent_title_updated">KinSync has changed</string>
-    <string name="consent_updated_intro">KinSync now also notices when your phone is charging.
-        Please read what KinSync notices and sends, and agree again to keep it running.</string>
+    <string name="consent_updated_intro">KinSync can now show your family when you last used your
+        phone. Please read what KinSync notices and sends, and agree again to keep it running.</string>
     <string name="consent_intro">KinSync quietly checks that your day looks normal for you. To
         do that, it notices:</string>
     <string name="consent_signal_unlocks">When you unlock your phone and when the screen turns
@@ -25,16 +25,19 @@
     <string name="consent_signal_activity">Whether you are still, walking or in a
         vehicle</string>
     <string name="consent_signal_charging">When you start and stop charging your phone</string>
-    <string name="consent_privacy">All of this stays on this phone, and you can see it in the
-        app. KinSync never reads what you type, never listens, and never tracks where you go.</string>
+    <string name="consent_privacy">These details stay on this phone, and you can see them in
+        the app. KinSync never reads what you type, never listens, and never tracks where you go.</string>
     <string name="consent_sent_intro">Nothing is sent until you connect your family. After that,
         KinSync sends only this over the internet to its own server:</string>
     <string name="consent_sent_name">The name you type in, and who you are connected to</string>
-    <string name="consent_sent_last_active">The last time you were active</string>
+    <string name="consent_sent_last_active">When you last used your phone: about once an hour, and when
+        someone in your family asks. Only the family you connected sees it. You can switch this off
+        under \"My family\".</string>
     <string name="consent_sent_next_expected">The time by which KinSync expects you to be active
         again</string>
-    <string name="consent_sent_why">If that time passes without a sign from you, the family you
-        connected is told. You can turn KinSync off at any time.</string>
+    <string name="consent_sent_address">An address that lets KinSync reach this phone through Google</string>
+    <string name="consent_sent_why">If there is no sign from you by the expected time, the family you connected
+        is told. You can turn KinSync off at any time.</string>
     <string name="consent_agree">I agree, continue</string>
     <string name="consent_decline">No, don\'t monitor me</string>
     <string name="consent_declined_message">KinSync is off. Nothing is being collected. You can
@@ -208,6 +211,7 @@
     <string name="family_connected_title">Here for you</string>
     <string name="family_connect_title">Connect someone in your family</string>
     <string name="family_connect_body">KinSync can then tell them if you may need help.</string>
+    <string name="family_checked">%1$s checked %2$s</string>
     <string name="family_intro">To connect someone, get a code and read it to them. They type it into
         KinSync on their own phone.</string>
     <string name="family_show_code">Get a code</string>
@@ -218,6 +222,34 @@
         ready.</string>
     <string name="family_just_connected">%1$s is now connected to you.</string>
     <string name="family_full">%1$d people are connected, which is the most KinSync allows.</string>
+
+    <string name="sharing_switch">Show my family when I was last active</string>
+    <string name="sharing_on">They see when you last used your phone, and nothing else you did.</string>
+    <string name="sharing_off">Your family does not see it. They are still told if you may need help.</string>
+    <string name="sharing_deletion_pending">Nothing new is sent. Your family may still see the old time
+        until this phone is online.</string>
+
+    <string name="time_today">today at %1$s</string>
+    <string name="time_yesterday">yesterday at %1$s</string>
+    <string name="time_on_day">on %1$s at %2$s</string>
+
+    <string name="last_active_at">Last active %1$s</string>
+    <string name="last_active_reported">Phone last reported %1$s</string>
+    <string name="last_active_old_report">The phone may be off, at rest or without internet.</string>
+    <string name="last_active_none">No last active time is shared.</string>
+    <string name="last_active_meaning">\"Last active\" is when the phone was last used.</string>
+    <string name="check_now">Check now</string>
+    <string name="check_asking">Asking the phone…</string>
+    <string name="check_answered">The phone has just answered.</string>
+    <string name="check_no_answer">The phone did not answer. It may be off or without internet. This is the
+        last known time.</string>
+    <string name="check_not_possible">This phone cannot be asked at the moment.</string>
+    <string name="check_failed">The phone could not be asked. Please check your internet connection and try
+        again in a few minutes.</string>
+    <plurals name="check_too_soon">
+        <item quantity="one">The phone was asked a short time ago. You can ask again in %1$d minute.</item>
+        <item quantity="other">The phone was asked a short time ago. You can ask again in %1$d minutes.</item>
+    </plurals>
 
     <string name="check_in_title">What KinSync sent</string>
     <string name="check_in_learning">Nothing yet. KinSync is still learning your usual day: %1$d of

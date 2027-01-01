@@ -80,8 +80,9 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 - `network/` — `BackendConfig` (HTTPS-only validation), `HealthApiClient`, `KinSyncApiClient` (OkHttp)
 - `pairing/` — registration, pairing, device token encrypted with an Android Keystore key
 - `heartbeat/` — check-in deadline, sender (real activity only), retry worker, status for the elder
+- `lastactive/` — when the phone was last used, for the family; must never touch `heartbeat/` or the nudge (ADR-0008)
 - `vacation/` — vacation dates (never leave the phone), planner, limits
-- `alerts/` — caregiver only: push address, push service, notifications (Firebase Cloud Messaging)
+- `alerts/` — push address and push service of both roles, alert notifications of the caregiver (Firebase Cloud Messaging)
 - `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, vacation mode, alerts, debug event list, theme (large-text M3), navigation
 
 `minSdk` 26, `targetSdk`/`compileSdk` 35. Details: [docs/design.md](docs/design.md).

@@ -34,6 +34,8 @@ class BaselineUpdaterTest {
             override fun observeRecentEvents(limit: Int): Flow<List<UnlockEvent>> = error("not used")
             override fun observeBetween(fromEpochMillis: Long, toEpochMillis: Long) =
                 flowOf(unlocks.filter { it.timestampEpochMillis in fromEpochMillis until toEpochMillis })
+            override suspend fun latestUnlock(untilEpochMillis: Long): Long? = null
+            override suspend fun eventsBetween(fromEpochMillis: Long, toEpochMillis: Long) = emptyList<UnlockEvent>()
             override suspend fun count(): Int = error("not used")
         },
         appUsageIntervalDao = object : AppUsageIntervalDao {

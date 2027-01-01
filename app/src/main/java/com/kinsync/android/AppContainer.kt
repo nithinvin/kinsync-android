@@ -16,6 +16,11 @@ import com.kinsync.android.heartbeat.Nudge
 import com.kinsync.android.heartbeat.SharedPreferencesHeartbeatStore
 import com.kinsync.android.heartbeat.SystemNudgeAlarm
 import com.kinsync.android.heartbeat.SystemNudgeNotifier
+import com.kinsync.android.lastactive.LastActiveSender
+import com.kinsync.android.lastactive.LastPhoneUse
+import com.kinsync.android.lastactive.PhoneInUse
+import com.kinsync.android.lastactive.SharedPreferencesSharingStore
+import com.kinsync.android.lastactive.SharingStore
 import com.kinsync.android.network.BackendConfig
 import com.kinsync.android.network.HealthApiClient
 import com.kinsync.android.network.KinSyncApiClient
@@ -39,6 +44,8 @@ interface AppContainer {
     val checkInRules: CheckInRules
     val heartbeatSender: HeartbeatSender
     val activityReporter: ActivityReporter
+    val sharingStore: SharingStore
+    val lastActiveSender: LastActiveSender
     val nudge: Nudge
     val alertNotifier: AlertNotifier
     val pushTokenSender: PushTokenSender
@@ -88,6 +95,19 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
         ActivityReporter(appContext, heartbeatSender)
     }
 
+    override val sharingStore: SharingStore by lazy {
+        SharedPreferencesSharingStore(appContext)
+    }
+
+    override val lastActiveSender: LastActiveSender by lazy {
+        LastActiveSender(
+            repository = pairingRepository,
+            store = sharingStore,
+            lastPhoneUse = LastPhoneUse(database.unlockEventDao(), isInUse = { PhoneInUse.isInUse(appContext) })::at,
+            mayCollect = { consentManager.currentState().canCollect },
+        )
+    }
+
     override val nudge: Nudge by lazy {
         Nudge(
             repository = pairingRepository,
@@ -106,7 +126,11 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     }
 
     override val pushTokenSender: PushTokenSender by lazy {
-        PushTokenSender(pairingRepository, FirebasePushToken::current)
+        PushTokenSender(
+            repository = pairingRepository,
+            currentToken = FirebasePushToken::current,
+            mayCollect = { consentManager.currentState().canCollect },
+        )
     }
 
     override val appUsageCollector: AppUsageCollector by lazy {
