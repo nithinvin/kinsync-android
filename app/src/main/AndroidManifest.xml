@@ -92,9 +92,9 @@
             android:name=".heartbeat.NudgeReceiver"
             android:exported="false" />
 
-        <!-- Reached only through this app's own alarm. -->
+        <!-- Reached only through this app's own alarms. -->
         <receiver
-            android:name=".lastactive.HourlyReportReceiver"
+            android:name=".schedule.RegularJobReceiver"
             android:exported="false" />
 
         <!-- Alerts for caregivers (FR-5) and the silent "Check now" for elders (FR-9.3). Google Play services reaches it through a receiver of the

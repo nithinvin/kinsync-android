@@ -2,16 +2,14 @@ package com.kinsync.android.baseline
 
 import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kinsync.android.KinSyncApplication
+import com.kinsync.android.permissions.UsageAccessPermission
 import java.time.Duration
 import java.time.ZonedDateTime
-import java.util.concurrent.TimeUnit
 
 /**
  * Nightly job that learns the usual day again (FR-3.3). Does nothing unless the elder agreed to
@@ -25,34 +23,29 @@ class BaselineWorker(
     override suspend fun doWork(): Result {
         val container = (applicationContext as KinSyncApplication).container
         if (container.consentManager.currentState().canCollect) {
+            // The phone may have slept since the last collection, so the end of the day could be missing.
+            if (UsageAccessPermission.isGranted(applicationContext)) {
+                container.appUsageCollector.collect()
+            }
             container.baselineUpdater.update()
         }
         return Result.success()
     }
 
     companion object {
-        private const val PERIODIC_WORK_NAME = "baseline_nightly"
-        private const val IMMEDIATE_WORK_NAME = "baseline_now"
-        private const val PERIOD_HOURS = 24L
+        private const val WORK_NAME = "baseline_now"
 
-        /** Half an hour after the elder's day ends, so its last app usage has been collected. */
+        /** The periodic job of earlier versions; a phone that is updated still has it. */
+        private const val OLD_PERIODIC_WORK_NAME = "baseline_nightly"
+
+        /** Half an hour after the elder's day ends. */
         private const val RUN_MINUTE = 30
 
-        /**
-         * Calculates once now and then every night. Safe to call repeatedly: the nightly job is
-         * kept if it already exists.
-         */
-        fun schedule(context: Context) {
+        fun runNow(context: Context) {
             val workManager = WorkManager.getInstance(context)
-            workManager.enqueueUniquePeriodicWork(
-                PERIODIC_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<BaselineWorker>(PERIOD_HOURS, TimeUnit.HOURS)
-                    .setInitialDelay(delayUntilNextRun(ZonedDateTime.now()).toMillis(), TimeUnit.MILLISECONDS)
-                    .build(),
-            )
+            workManager.cancelUniqueWork(OLD_PERIODIC_WORK_NAME)
             workManager.enqueueUniqueWork(
-                IMMEDIATE_WORK_NAME,
+                WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<BaselineWorker>().build(),
             )
@@ -61,8 +54,8 @@ class BaselineWorker(
         /** Stops the calculation (consent revoked). */
         fun cancel(context: Context) {
             val workManager = WorkManager.getInstance(context)
-            workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
-            workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
+            workManager.cancelUniqueWork(OLD_PERIODIC_WORK_NAME)
+            workManager.cancelUniqueWork(WORK_NAME)
         }
 
         /** Time from [now] until the next 03:30 on the clock. */

@@ -81,6 +81,7 @@ are `./gradlew lint`, `./gradlew test`, `./gradlew assembleDebug`.
 - `pairing/` — registration, pairing, device token encrypted with an Android Keystore key
 - `heartbeat/` — check-in deadline, sender (real activity only), retry worker, status for the elder
 - `lastactive/` — when the phone was last used, for the family; must never touch `heartbeat/` or the nudge (ADR-0008)
+- `schedule/` — alarms of the regular jobs; do not use periodic WorkManager jobs (docs/design.md says why)
 - `vacation/` — vacation dates (never leave the phone), planner, limits
 - `alerts/` — push address and push service of both roles, alert notifications of the caregiver (Firebase Cloud Messaging)
 - `ui/` — Compose: role selection, onboarding flow, family and caregiver pairing, vacation mode, alerts, debug event list, theme (large-text M3), navigation

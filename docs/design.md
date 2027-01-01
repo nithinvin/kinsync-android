@@ -30,7 +30,7 @@ com.kinsync.android
 ├── collector/                 Unlock/screen event capture: Room entity, DAO, BroadcastReceiver,
 │                              foreground Service, boot and app-update receivers (FR-2.1, FR-2.4)
 ├── usage/                     App-usage intervals: UsageStatsManager reader, interval builder,
-│                              collector, WorkManager job, Room entity + DAO (FR-2.2)
+│                              collector, background job, Room entity + DAO (FR-2.2)
 ├── movement/                  "Last moved": significant-motion trigger, Room entity + DAO (FR-2.7)
 ├── activityrecognition/       Still / walking / in vehicle: Play services transition request,
 │                              receiver, mapper, Room entity + DAO (FR-2.3)
@@ -40,14 +40,15 @@ com.kinsync.android
 ├── timeline/                  "My day" logic in plain Kotlin: phone sessions, activity periods,
 │                              movement bursts, one day's ordered timeline (FR-2.5)
 ├── baseline/                  "Your usual day" in plain Kotlin: usable days, median, check-in window;
-│                              nightly WorkManager job, Room entity + DAO (FR-3)
+│                              nightly background job, Room entity + DAO (FR-3)
 ├── data/                      Room database, migrations + type converters (schemas in app/schemas/)
 ├── pairing/                   Registration and pairing (FR-1): repository, encrypted session store,
 │                              models and name rules
 ├── heartbeat/                 Check-in deadline and heartbeat (FR-7.2): deadline rule, sender, state store,
 │                              retry worker, status shown to the elder
-├── lastactive/                Last active time for the family (FR-9): last phone use, sender, hourly alarm,
-│                              retry worker, the elder's switch
+├── lastactive/                Last active time for the family (FR-9): last phone use, sender, retry worker,
+│                              the elder's switch
+├── schedule/                  Alarms that start the regular jobs: app usage, usual day, last active time
 ├── vacation/                  Vacation mode (FR-4.7): dates in Room, allowed limits, planner
 ├── alerts/                    Push address and Firebase service for both roles, alert notifications (FR-5)
 ├── permissions/                Usage-access, battery-optimization and activity-recognition helpers
@@ -131,8 +132,17 @@ com.kinsync.android
     walk, so movements less than 10 minutes apart are one line ("The phone moved, 4 times").
   The timeline of today refreshes once a minute; an earlier day is read once (both still
   follow new rows written to the database).
-- **App usage is collected in the background with WorkManager**, once when monitoring starts
-  (including every app open) and then every 15 minutes. `MonitoringService.start` schedules the
+- **Regular jobs are started by alarms** (`RegularJob`, `RegularJobReceiver`): app usage every 15 minutes, the
+  usual day every night, the last active time every hour. Each alarm sets the next one and starts a one-time
+  WorkManager job. Periodic WorkManager jobs are not used. After each run WorkManager cancels the finished
+  job by its id, which also removes the next run if another job was added at that moment; the job then stays
+  away until Android starts KinSync again. This was seen in a test with WorkManager 2.9.1, and the code is the
+  same in 2.11.0.
+  - The alarms are not exact, so that Android can bundle them. Collecting app usage does not wake the phone.
+  - The repeat of an undelivered heartbeat can get lost in the same way, so each alarm also starts that
+    again. It only repeats real activity (ADR-0007).
+- **App usage is collected in the background**, once when monitoring starts
+  (including every app open) and then every 15 minutes. `MonitoringService.start` starts the
   job and `MonitoringService.stop` cancels it; the job itself also checks consent and usage
   access before reading anything. Each run reads `UsageStatsManager.queryEvents()` from a stored
   cursor to now and turns resume/pause events into foreground intervals
@@ -141,7 +151,8 @@ com.kinsync.android
   (package, start), so re-reading never duplicates. Reads never go back more than 24 hours.
 - **The baseline is learned on the phone every night** (Phase-3 P3, rules in
   [ADR-0007](https://github.com/nithinvin/kinsync-docs/blob/main/design/decisions/0007-phone-computed-check-in-deadline.md)).
-  `BaselineWorker` runs around 03:30, and once whenever monitoring starts. `UsableDays` picks the
+  `BaselineWorker` runs around 03:30, and once whenever monitoring starts. It collects app usage first,
+  because the phone may have slept since the last collection. `UsableDays` picks the
   days, `UsualDayCalculator` works out the usual day, and `BaselineUpdater` stores the result as
   the single row of `baseline`. While there are fewer than 7 usable days, only their number is
   stored and `usualDay` is null.
@@ -223,9 +234,6 @@ com.kinsync.android
     phone that reports every hour cannot delay an alert. A test sends 30 hours of updates to prove it.
   - "In use" is asked from Android at that moment (screen on and unlocked), not taken from the events. If a
     screen-off was missed, only the unlock counts, so the family never gets a time without proof.
-  - `HourlyReportReceiver` sets an inexact alarm for the next hour and starts a one-time `LastActiveWorker`.
-    A periodic WorkManager job lost its next run in a test: after each run WorkManager cancels the finished
-    job by its id, which also removes the next run if another job was added at that moment.
   - The silent "Check now" push is answered directly in `FamilyMessagingService`, because the phone is kept
     awake only until that method returns. If this fails, the worker repeats it.
   - Sending and deleting share one lock, so a late update cannot bring back a time that the elder has just
